@@ -5,3 +5,6 @@ __pycache__/
 
 # Backups de la limpieza de extractos
 docs/extractos/*.bak
+
+# Metadata de Windows (mark-of-the-web)
+*:Zone.Identifier
