@@ -223,8 +223,9 @@ sim/
   validacion.py        comparación contra datos reales
   dataio.py            carga de CSV reales y export de resultados
 tests/                 22+ tests (pytest)
-results/               barrido.csv + costo_vs_S.png
-docs/                  spec de diseño, plan, consigna, bibliografía
+results/               barrido.csv + costo_vs_S.png + diagrama_replica.png
+docs/                  producción del grupo (entregables, borradores, diagramas)
+bibliografia/          material de referencia (libros, consigna, extractos)
 ```
 
 ---

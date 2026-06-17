@@ -15,9 +15,13 @@ costo total** (almacenamiento + venta perdida + pedido).
 
 - **Diseño (spec):** `docs/superpowers/specs/2026-06-17-simulacion-tp2-diseno.md` — modelo, costos, experimento.
 - **Plan de implementación:** `docs/superpowers/plans/2026-06-17-simulacion-tp2.md` — 10 tareas TDD con código y tests.
-- **Consigna:** `docs/Lineamientos Actividad N° 2 .pdf` (exige desarrollar las 10 etapas de un estudio de simulación).
+- **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf` (exige desarrollar las 10 etapas de un estudio de simulación).
 - **Doc de entrega (vivo):** `docs/UTN-Simulación-TPI1-Grupo_Farming Simulator 2008.md` (TP1 + sección "ENTREGA 2").
-- **Bibliografía extractada:** `docs/extractos/` (Cap.1 metodología y Cap.4 verif/validación, prosa limpia; Cap.2/3 con fórmulas degradadas por la extracción).
+- **Doc final consolidado:** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2, listo para entregar).
+- **Bibliografía extractada:** `bibliografia/extractos/` (Cap.1 metodología y Cap.4 verif/validación, prosa limpia; Cap.2/3 con fórmulas degradadas por la extracción).
+
+Convención de carpetas: **`docs/` = solo producción del grupo** (entregables, borradores,
+diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extractos).
 
 ## Cómo trabajamos (preferencias)
 
