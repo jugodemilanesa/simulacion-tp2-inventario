@@ -142,16 +142,47 @@ debajo** del umbral actual de 380, lo que confirma el sobre-stock.
 
 ## 7. Validación
 
-`python3 run.py validacion` compara la simulación de la política actual (S=380)
-contra los datos históricos reales. Requiere exportar de Google Sheets a `data/`:
+Datos reales del local (Caprese, 15/08/2025 → 17/04/2026). Los Excel originales
+(`data/*.xlsx`) se convierten a CSV con `python3 preparar_datos.py`, que genera:
 
-- `ventas_reales.csv` (`fecha,vendidas`)
-- `demoras_reales.csv` (`fecha_pedido,dias_demora`)
-- `stock_inicial.txt` (entero al 15/08/2025)
+- `ventas_reales.csv` (`fecha,vendidas`) — 246 días, 5.926 uds vendidas
+- `demoras_reales.csv` (`fecha_pedido,dias_demora`) — 43 pedidos
+- `stock_inicial.txt` — stock al 15/08/2025 = **367** (stock del primer lunes +
+  ventas de los días previos 15–17/08)
 
-Se contrastan ventas totales simuladas vs reales (diferencia relativa) y días de
-quiebre. Las **pruebas de números pseudoaleatorios** ya están hechas por el grupo en
-Excel y no se reimplementan acá.
+### 7.1 Validación de la demanda
+
+`python3 run.py validacion` simula la política actual (S=380) y contrasta las ventas
+totales contra la realidad:
+
+| | Real | Simulado (S=380, 30 réplicas) |
+|---|---:|---:|
+| Ventas totales | **5.926** | **5.918** (rango 5.622–6.302) |
+| Diferencia relativa | — | **0,13 %** |
+
+El total real cae **dentro del rango simulado** y a 0,13 % de la media → el modelo de
+demanda (Fisk del TP1) reproduce la realidad. *Matiz:* con S=380 el modelo no quiebra,
+así que la comparación valida sobre todo la demanda total agregada.
+
+### 7.2 Validación de la demora — observación y decisión
+
+La demora real observada (43 pedidos) fue:
+
+| Demora | Frecuencia real | Modelo `Uniforme{3,4}` |
+|---:|---:|---:|
+| 3 días | 18 (41,9 %) | 50 % |
+| 4 días | 21 (48,8 %) | 50 % |
+| 5 días | 4 (9,3 %) | — |
+
+**Observación:** aparece una cola de 5 días que el modelo no contempla. Los **4 casos**
+de 5 días se concentran en **Navidad/Año Nuevo** (07, 19 y 26/12/2025 y 12/01/2026),
+es decir, son **atípicos** por el cierre logístico de las fiestas. Se decide
+**dejarlos de lado** y mantener la `Uniforme{3,4}`: excluida esa cola, la distribución
+real es **46,2 % / 53,8 %**, prácticamente la uniforme supuesta. La demora queda así
+**validada** para la operación normal.
+
+> Las **pruebas de números pseudoaleatorios** ya están hechas por el grupo en Excel y
+> no se reimplementan acá.
 
 ---
 
@@ -164,10 +195,13 @@ apt-get install -y python3-pytest python3-matplotlib
 # Tests:
 python3 -m pytest -v
 
+# Preparar datos reales (Excel -> CSV) antes de validar:
+python3 preparar_datos.py
+
 # Experimentos:
 python3 run.py experimento     # piloto por nivel + barrido + figura
 python3 run.py sensibilidad    # S óptimo por razón p/h
-python3 run.py validacion      # contra datos reales (requiere data/)
+python3 run.py validacion      # contra datos reales (requiere data/*.csv)
 ```
 
 ---
@@ -177,6 +211,7 @@ python3 run.py validacion      # contra datos reales (requiere data/)
 ```
 config.py              parámetros del modelo, costos, semilla, S_ACTUAL=380
 run.py                 CLI: experimento | sensibilidad | validacion
+preparar_datos.py      conversor de los Excel reales a CSV (stdlib)
 sim/
   rng.py               streams pseudoaleatorios (CRN, dos streams)
   demanda.py           Fisk por transformada inversa
