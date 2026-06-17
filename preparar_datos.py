@@ -2,8 +2,10 @@
 
 Lee  data/DatosCapresse.xlsx   (hoja 'Ventas diarias')
      data/Pedidos_Capresse.xlsx (hoja 'Pedidos_Capresse')
-Escribe data/ventas_reales.csv (fecha,vendidas)
-        data/stock_inicial.txt  (stock estimado al 2025-08-15)
+     data/DatosDemora.xlsx      (hoja 'Restock')
+Escribe data/ventas_reales.csv  (fecha,vendidas)
+        data/demoras_reales.csv (fecha_pedido,dias_demora)
+        data/stock_inicial.txt   (stock estimado al 2025-08-15)
 
 Solo stdlib: un .xlsx es un ZIP de XML, lo parseamos con zipfile + ElementTree.
 Uso: python3 preparar_datos.py
@@ -84,6 +86,25 @@ def stock_inicial(ventas, path="data/Pedidos_Capresse.xlsx"):
     return int(stock_primer_lunes + previas)
 
 
+def demoras(path="data/DatosDemora.xlsx"):
+    """Lista [(fecha_pedido, dias_demora)] ordenada por fecha (hoja 'Restock').
+
+    Se conservan TODAS las demoras observadas (incluidas las de 5 días). El
+    descarte de la cola de 5 días —atípica y concentrada en Navidad/Año Nuevo—
+    es una decisión de modelado documentada, no un filtro sobre el dato crudo.
+    """
+    filas = leer_hoja(path, "xl/worksheets/sheet1.xml")
+    out = []
+    for fi in sorted(filas):
+        if fi == 1:                      # encabezado
+            continue
+        fp, dm = filas[fi].get(1), filas[fi].get(3)
+        if fp and dm not in (None, ""):
+            out.append((_serial(fp), int(float(dm))))
+    out.sort()
+    return out
+
+
 def main():
     ventas = ventas_diarias()
     with open("data/ventas_reales.csv", "w", newline="", encoding="utf-8") as fo:
@@ -91,11 +112,20 @@ def main():
         w.writerow(["fecha", "vendidas"])
         for d, v in ventas:
             w.writerow([d.isoformat(), v])
+
+    dem = demoras()
+    with open("data/demoras_reales.csv", "w", newline="", encoding="utf-8") as fo:
+        w = csv.writer(fo)
+        w.writerow(["fecha_pedido", "dias_demora"])
+        for d, dd in dem:
+            w.writerow([d.isoformat(), dd])
+
     s0 = stock_inicial(ventas)
     with open("data/stock_inicial.txt", "w", encoding="utf-8") as fo:
         fo.write(f"{s0}\n")
     print(f"data/ventas_reales.csv  -> {len(ventas)} filas "
           f"({ventas[0][0]} a {ventas[-1][0]})")
+    print(f"data/demoras_reales.csv -> {len(dem)} filas")
     print(f"data/stock_inicial.txt  -> {s0}")
 
 
