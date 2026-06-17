@@ -1,0 +1,676 @@
+1.1 Introducción a la simulación
+1.2 Definiciones de simulación
+1.3 Ventajas y desventajas de la simulación
+1.4 Elementos clave para garantizar el éxito
+de un modelo de simulación
+1.5 Pasos para realizar un estudio de simulación
+1.6 Problemas
+Referencias
+Capítulo 1 Principios básicos de la simulación
+1.1 Introducción a la simulación
+La creación de nuevos y mejores desarrollos en el área de la computación ha traído consigo innovaciones muy importantes tanto en la toma de decisiones como en el diseño de
+procesos y productos. Una de las técnicas para realizar estudios piloto, con resultados
+rápidos y a un relativo bajo costo, se basa en la modelación — la cual se conoce como
+simulación— que se ha visto beneficiada por estos avances.
+Actualmente, el analista que desea hacer uso de esta herramienta dispone de una
+gran cantidad de software de simulación que le permite tomar decisiones en temas
+muy diversos. Por ejemplo, en aplicaciones donde se usan lenguajes de programación
+general como Fortran, para analizar esquemas de administración del inventario,1
+1
+1en
+aplicaciones para analizar y mejorar la administración de la cadena de sum inistro,1
+1
+2
+1
+en análisis y validación de medidas de desempeño en sistemas de manufactura/ 31 en
+aplicaciones de mejoras mediante despliegues seis sigma,1
+4
+1o en procesos de capacitación a través de la simulación como herramienta base.1
+5
+1 Sin duda, la flexibilidad en
+cuanto a la modelación, el análisis y el m ejoram iento de sistemas ha hecho de la simulación una herramienta cuyo uso y desarrollo se han visto alentados de manera significativa. En la actualidad resulta fácil encontrar paquetes de software con gran capacidad
+de análisis, así como mejores animaciones (2D y 3D) y aplicaciones para generación de
+reportes con información relevante para la toma de decisiones. En general, dichos
+paquetes — ya sea orientados a procesos, a servicios, o de índole general— nos proveen de una enorme diversidad de herramientas estadísticas que permiten tanto un
+manejo más eficiente de la información relevante bajo análisis como una mejor presentación e interpretación.
+El concepto de simulación engloba soluciones para muchos propósitos diferentes.
+Por ejemplo, podríamos decir que el modelo de un avión a escala que se introduce a una
+cámara por donde se hace pasar un flujo de aire, puede simular los efectos que experimentará un avión real cuando se vea sometido a turbulencia. Por otro lado, algunos
+paquetes permiten hacer la representación de un proceso de fresado o torneado: una vez
+que el usuario establezca ciertas condiciones iniciales, podrá ver cómo se llevaría a cabo
+el proceso real, loque leda la posibilidad de revisarlo sin necesidad de desperdiciar material ni poner en riesgo la maquinaria.
+Por lo tanto, la simulación se refiere a un gran conjunto de métodos y aplicaciones
+que buscan imitar el comportamiento de sistemas reales, generalmente por medio de
+una computadora con un software apropiado.
+Existen distintos modelos de simulación que permiten representar situaciones reales de diferentes tipos. Podemos tener modelos físicos — como el del avión que mencionamos en el párrafo anterior— o modelos matemáticos, a los cuales pertenecen los
+modelos de simulación de eventos discretos. Asimismo, los modelos pueden diferenciarse según el tipo de ecuaciones matemáticas que los componen. Por ejemplo, los modelos continuos son aquellos en los que las relaciones entre las variables relevantes de la
+situación real se definen por medio de ecuaciones diferenciales, ya que éstas permiten
+conocer el comportamiento de las variables en cierto tiempo. Problemas tales como
+saber de qué manera se transfiere el calor en un molde, o determinar cómo fluye cierto
+material dentro de una tubería, e incluso prever el com portam iento del nivel de un tan-
+2
+1.1 Introducción a la simulación \~ \
+que de gasolina al paso del tiempo, mientras el vehículo está en marcha, pueden simularse con este tipo de modelo.
+Además de modelos continuos tenemos modelos discretos. En ellos el com portam iento que nos interesa analizar puede representarse por medio de ecuaciones evaluadas en un punto determinado. Por ejemplo, si hacemos un muestreo del núm ero de
+personas que llegaron a un banco en un lapso específico, podemos simular esta
+variable con ecuaciones ligadas a distribuciones de probabilidad que reflejen dicho
+comportamiento.
+Otro tipo de clasificación es el de los modelos dinámicos o estáticos. Los modelos
+dinámicos son aquellos en los que el estado del sistema que estamos analizando cambia
+respecto del tiempo. Por ejemplo, el número de personas que hacen fila para entrar a una
+sala de cine varía con el tiempo. Por otro lado, los modelos estáticos representan un
+resultado bajo un conjunto de situaciones o condiciones determinado; por ejemplo, al
+lanzar un dado los únicos valores que se puede obtener son 1, 2, 3, 4, 5 o 6, de manera
+que el resultado de la simulación será uno de tales valores posibles; a esto se le conoce
+generalmente como simulación de Monte Cario.
+Por último, podemos hablar de modelos determ inísticos y modelos probabilísti-
+cos, llamados también estocásticos. Los primeros se refieren a relaciones constantes
+entre los cambios de las variables del modelo. Por ejemplo, si las cajas empleadas en un
+proceso contienen siempre 5 productos, cada vez que se añada una caja al inventario éste
+se incrementará en 5 unidades. Si, por el contrario, hay una distribución de probabilidad
+en el proceso de manera que, por ejemplo, algunas cajas contienen 3 productos y otras
+4, el inventario se modificará según el número de piezas de cada caja y, en consecuencia,
+será necesario un modelo estocástico. En el caso de la simulación de eventos discretos
+hablaremos de modelos matemáticos, discretos, dinámicos, y que pueden incluir variables determmísticas y probabilísticas.
+En este libro nos ocuparemos del proceso que se basa en el uso de ecuaciones matemáticas y estadísticas, conocido como simulación de eventos discretos. Este proceso
+consiste en relacionar los diferentes eventos que pueden cambiar el estado de un sistema
+bajo estudio por medio de distribuciones de probabilidad y condiciones lógicas del problema que se esté analizando. Por ejemplo, un proceso de inspección donde sabemos
+estadísticamente que 0.2 % de los productos tiene algún tipo de defecto, puede simularse
+con facilidad mediante una simple hoja de cálculo, al considerar estadísticas de rechazos
+y productos sin defecto, y al asignar una distribución de probabilidad con 0.2 % de oportunidad de defecto para cada intento de inspección.
+En este capítulo abordaremos las definiciones básicas de los conceptos de la simulación de eventos discretos. En el capítulo 2 se presentarán algunos otros elementos relevantes, como los números pseudoaleatorios y las pruebas estadísticas necesarias para
+comprobar esta aleatoriedad, la generación de variables aleatorias, y la caracterización de
+algunas distribuciones de probabilidad de uso común en la simulación. El capítulo 3
+muestra cómo usar estos números pseudoaleatorios para modelar sistemas, y una vez
+que sepamos utilizarlos podremos realizar una simulación sencilla con la ayuda de una
+hoja de cálculo. En el capítulo 4 se presenta simulación de variables aleatorias. En el resto
+de los capítulos describiremos el uso del software comercial ProModel, del cual incluimos
+una versión limitada.
+3
+Capítulo 1 Principios básicos de la simulación
+1.2 Definiciones de simulación
+Para poder realizar un buen estudio de simulación es necesario entender los conceptos
+básicos que componen nuestro modelo.
+Comenzaremos por definir el concepto de simulación de eventos discretos como
+el conjunto de relaciones lógicas, matemáticas y probabilísticas que integran el comportamiento de un sistema bajo estudio cuando se presenta un evento determinado. El objetivo
+del modelo de simulación consiste, precisamente, en comprender, analizar y mejorar las
+condiciones de operación relevantes del sistema.
+En la definición anterior encontramos elementos como sistema, modelo y evento, de
+los que se desprenden otros conceptos importantes dentro de una simulación. A continuación abundaremos en cada uno.
+La definición básica de sistema nos dice que se trata de un conjunto de elementos que
+se interrelacionan para funcionar como un todo; desde el punto de vista de la simulación,
+tales elementos deben tener una frontera clara. Por ejemplo, podemos hablar del sistema
+de atención a clientes en un banco, del sistema de inventarios de una empresa, o del
+sistema de atención en la sala de emergencia de un hospital. Cada uno puede dividirse
+en elementos que son relevantes para la construcción de lo que será su modelo de simulación; entre ellos tenemos entidades, estado del sistema, eventos actuales y futuros,
+localizaciones, recursos, atributos, variables, y el reloj de la simulación, los cuales a
+continuación se describen:
+Una entidad por lo general es la representación délos flujos de entraday salida en un sistema; al entrar a un sistema una entidad es el elemento responsable de que el estado del sistema cambie. Ejemplos de entidades pueden ser; los clientes que llegan a la caja de un banco,
+las piezas que llegan a un proceso, o el embarque de piezas que llega a un inventario.
+El estado del sistema es la condición que guarda el sistema bajo estudio en un
+momento de tiempo determinado; es como una fotografía de lo que está pasando en el
+sistema en cierto instante. El estado del sistema se compone de variables o características de operación puntuales (digamos el número de piezas que hay en el sistema en ese
+momento), y de variables o características de operación acumuladas, o promedio (como
+podría ser el tiempo promedio de permanencia de una entidad en el sistema, en una fila,
+almacén o equipo).
+Un evento es un cambio en elestado actual delsistema; por ejemplo, la entrada o salida
+de una entidad, la finalización de un proceso en un equipo, la interrupción o reactivación de una operación (digamos por un descanso del operario), o la descompostura de
+una máquina. Podemos catalogar estos eventos en dos tipos: eventos actuales, aquellos
+que están sucediendo en el sistema en un momento dado, y eventos futuros, cambios que
+se presentarán en el sistema después del tiempo de simulación, de acuerdo con una programación específica. Por ejemplo, imagine que cierta pieza entra a una máquina para que
+ésta realice un proceso. El evento actual sería precisamente que la entidad llamada "pieza"
+se encuentra en la máquina. El evento futuro podría ser el momento en que la máquina
+concluirá su trabajo con la pieza y ésta seguirá su camino hacia el siguiente proceso lógico,
+de acuerdo con la programación: almacenamiento, inspección o entrada a otra máquina.
+Para ilustrar con mayor claridad estas definiciones veamos la siguiente figura.
+4
+1.2 Definiciones de simulación |~1
+Figura 1.1
+Representación
+d e conceptos de
+simulación.
+Adicional a la figura 1.1 podemos ilustrar los cambios en el estado del sistema de
+manera tabular y la manera en que va cambiando con cada evento en el tiempo. Si bien
+es cierto que en un modelo real se puede considerar una gran variedad de estadísticas,
+como podría ser el tiempo de permanencia en el sistema, el tiempo que pasa entre estaciones, el tiempo de procesos y el promedio de piezas. Cada una de estas estadísticas se
+vuelve a calcular hasta que un nuevo evento altera el estado del sistema actual; de aquí
+la importancia de identificar este tipo de simulación como eventos discretos. Esta representación se muestra en la siguiente tabla, la cual sólo considera el número de entidades
+en el sistema, en un modelo real ambas tablas contendrían más información.
+Tabla de eventos futuros
+Reloj Evento futuro Estatus
+00:02 Llegada pieza Realizado
+00:03 Mover pieza a estación Realizado
+00:04 Llegada de la pieza Realizado
+00:05 Llegada de la pieza Realizado
+00:06 Fin de proceso estación En espera
+00:07 Llegada de la pieza En espera
+Historia de la simulación
+Reloj Evento
+Estado
+tarima
+Estado
+estación
+00:00 Inicio de simulación 0 piezas 0 piezas
+00:02 Llegada de pieza 1 pieza 0 piezas
+00:03 Pieza en estación 0 piezas 1 pieza
+00:04 Llegada de pieza 1 pieza 1 pieza
+00:05 Llegada de pieza 2 piezas 1 pieza
+RELOJ
+H R:00 MIN 05
+Tabla 1.1 Relación eventos y estado del sistema.
+RELOJ
+H R:00 MIN:05
+Evento futuro:
+llegada d e entidad
+"pieza" a la tarima,
+HR: 00 MIN: 07
+Entidad "pieza"
+Evento actual: entidad "pieza"
+en proceso en estación. Inicio
+HR 00 MIN 03. Duración 3 min.
+Estados del sistema: 2 entidades
+"pieza" en la tarima.
+5
+Capítulo 1 Principios básicos de la simulación
+Además del esquema transaccional (pieza en tarima -> pieza en estación) que se
+presenta en un modelo de simulación, es necesario considerar algunos otros elementos
+que también forman parte de este tipo de modelaciones. A continuación describiremos
+algunos de ellos.
+Las localizaciones son todos aquellos lugares en los que la pieza puede detenersepara
+ser transformada o esperar a serlo. Dentro de estas localizaciones tenemos almacenes,
+bandas transportadoras, máquinas, estaciones de inspección, etcétera. En el caso del
+gráfico mostrado en la figura 1.1 la tarima y la estación serían consideradas localizaciones
+del modelo. Observe que en el caso de la estación una sola localización puede ser representada gráficamente por varias figuras. En la estación observamos una mesa y a una
+persona que en conjunto forman una sola localización. En términos de simulación algunos paquetes permiten la animación de lo que se programó. En estos paquetes la representación iconográfica es sólo para aspectos visuales y no le resta o agrega potencia al
+modelo. Es decir, podríamos haber colocado una casa en lugar de la estación con mesa y
+operador y el modelo nos hubiese dado el mismo resultado.
+Los recursos son aquellos dispositivos — diferentes a las localizaciones— necesarios
+para llevara cabo una operación. Por ejemplo, un montacargas que transporta una pieza
+de un lugar a otro: una persona que realiza la inspección en una estación y toma turnos
+para descansar; una herramienta necesaria para realizar un proceso pero que no forma
+parte de una localización específica, sino que es trasladada de acuerdo con los requerimientos de aquel.
+Un atributo es una característica de una entidad. Por ejemplo, si la entidad es un
+motor, los atributos serían su color, peso, tamaño o cilindraje. Los atributos son muy útiles
+para diferenciar entidades sin necesidad de generar una nueva, y pueden adjudicarse al
+momento de la creación de la entidad, o asignarse y/o cambiarse durante el proceso.
+Como indica su nombre, las variables son condiciones cuyos valores se crean y modifican por medio de ecuaciones matemáticas y relaciones lógicas. Pueden ser continuas (por
+ejemplo, el costo promedio de operación de un sistema) o discretas (como el número de
+unidades que deberá envasarse en un contenedor). Las variables son muy útiles para
+realizar conteos de piezas y ciclos de operación, así como para determinar características
+de operación del sistema.
+El reloj de la simulación es el contador de tiempode la simulación, y su función consiste
+en responder preguntas tales como cuánto tiempo se ha utilizado el modelo en la simulación, y cuánto tiempo en total se quiere que dure esta última. En general, el reloj de simulación se relaciona con la tabla de eventos futuros, pues al cumplirse el tiempo programado
+para la realización de un evento futuro, éste se convierte en un evento actual. Regresando al
+ejemplo de la figura 1.1, cuando el tiempo de proceso se cumpla, la pieza seguirá su camino
+hasta su siguiente localización, si ésta es la última del sistema lo más probable es que su
+siguiente proceso sea salir del sistema; el reloj simula precisamente ese tiempo.
+Podemos hablar de dos tipos de reloj de simulación: el reloj de simulación absoluto, que parte de cero y termina en un tiempo total de simulación definido, y el reloj de
+simulación relativo, que sólo considera el lapso que transcurre entre dos eventos. Por
+ejemplo, podemos decir que el tiempo de proceso de una pieza es relativo, mientras que
+el absoluto sería el tiempo global de la simulación: desde que la pieza entró a ser procesada hasta el momento en el que terminó su proceso.
+6
+1.2 Definiciones de simulación |~1
+Ejemplo 1.1
+Un taller recibe ciertas piezas, m ism as que son acumuladas en un almacén temporal en
+donde esperan a ser procesadas. Esto ocurre cuando un operario transporta las piezas
+del almacén a un torno. Desarrolle un modelo que incluya el número de piezas que hay
+en el almacén y que esperan ser atendidas en todo momento, y el número de piezas procesadas en el torno.
+En la siguiente figura podemos observar cómo se vería un modelo de simulación
+para este ejemplo.
+pr
+Piezas en almacén Piezas procesadas
+Torno
+Figura 1.2
+Modelo de
+simulación para
+el ejemplo 1 .1 .
+Almacén
+♦
+En este ejemplo podemos identificar algunos de los elementos que participan en un
+modelo de simulación, de acuerdo con las definiciones que hemos comentado:
+Sistema: En este caso, el sistema está conformado por el conjunto de elementos interre-
+lacionados para el funcionamiento del proceso: las piezas, el almacén temporal, el operario, el torno.
+Entidades: En este modelo sólo tenemos una entidad; las piezas, que representan los
+flujos de entrada al sistema del problema bajo análisis.
+Estado del sistema: Podemos observar que cuando llevamos 1 hora 10 minutos de simulación (vea el extremo superior derecho de la figura) en el almacén se encuentran 9 piezas
+esperando a ser procesadas; el operario está transportando una pieza más para procesarla en el torno. El torno, por lo tanto, no está trabajando en ese momento, aunque ya ha
+procesado 4 piezas. Adicional a estos datos, podemos llevar un control de otras estadísticas relacionadas con el estado del sistema, como el tiempo promedio de permanencia de
+las piezas en los estantes del almacén temporal o en el sistema global.
+7
+|- | Capítulo 1 Principios básicos de la simulación
+Eventos: Entre otros, podríamos considerar como eventos de este sistema el tiempo de
+descanso del operario o la salida de una pieza tras ser procesada por el torno. Además es
+posible identificar un evento futuro: la llegada de la siguiente pieza al sistema (tendríamos
+más eventos de este tipo respecto de las piezas que esperan a que el operario las tome).
+Localizaciones: En este caso tenemos el almacén al que deberán llegar las piezas y en el
+que esperarán a ser procesadas, así como el torno en donde esto ocurrirá.
+Recursos: En este modelo, un recurso es el operario que transporta las piezas del almacén al torno.
+Atributos: Digamos que (aunque no se menciona en el ejemplo) las piezas pueden ser
+de tres tamaños diferentes. En este caso, un atributo llamado tamaño podría agregarse a
+la información de cada pieza que llega al sistema, para más adelante seleccionar el tipo
+de operación que deberá realizarse y el tiempo necesario para llevarla a cabo de acuerdo
+con dicho atributo.
+Variables: Tenemos dos variables definidas en este caso: el número de piezas en el almacén y el número de piezas procesadas en el torno.
+Reloj de la simulación: Como se puede ver en la esquina superior derecha de la figura
+1.2, en este m omento la simulación lleva 1 hora 10 minutos. El reloj de la simulación continuará avanzando hasta el momento que se haya establecido para el término de la simulación, o hasta que se cumpla una condición lógica para detenerla, por ejemplo, el
+número de piezas que se desean simular.
+Otro concepto importante que vale la pena definir es el de réplica o corrida de la
+simulación. Cuando ejecutamos el modelo una vez, los valores que obtenemos de las
+variables y parámetros al final del tiempo de simulación generalmente serán distintos de
+los que se producirán si lo volvemos a correr con diferentes números pseudoaleatorios.
+Por lo tanto, es necesario efectuar más de una réplica del modelo que se esté analizando,
+con la finalidad de obtener estadísticas de intervalo que nos den una mejor ubicación del
+verdadero valor de la variable bajo los diferentes escenarios que se presentan al modificar
+los números pseudoaleatorios en cada oportunidad.
+De esta manera, la pregunta clave es: ¿cuánto tiempo se debe simular un modelo
+para obtener resultados confiables? En general, podemos decir que todas las variables
+que se obtienen en términos de promedios presentan dos diferentes etapas: un estado
+transitorio y un estado estable. El primero se presenta al principio de la simulación; por
+ejemplo, en el arranque de una planta, cuando no tiene material en proceso: el último de
+los procesos estará inactivo hasta que el primer cliente llegue, y si el tiempo de simulación es bajo, su impacto sobre la utilización promedio de este proceso será muy alto, lo
+cual no ocurriría si el modelo se simulara lo suficiente para lograr una compensación. En
+el estado transitorio hay mucha variación entre los valores promedio de las variables de
+decisión del modelo, por lo que formular conclusiones con base en ellos sería muy arriesgado, toda vez que difícilmente nos darían una representación fiel de la realidad.
+8
+1.3 Ventajas y desventajas de la simulación |
+Por otro lado, en el estado estable los valores de las variables de decisión permanecen muy estables, y presentan sólo variaciones poco significativas. En este momento
+las decisiones que se tomen serán mucho más confiables. Sin embargo, no todas las
+variables convergen al estado estable con la misma rapidez: algunas pasan con más
+lentitud que otras de un estado transitorio a uno estable. Es responsabilidad del analista
+verificar que las variables de decisión del modelo se encuentren en estado estable antes
+de detener el tiempo de la simulación (vea la figura 1.3).
+Otro factor importante para decidir el tiempo de simulación es el costo de la corrida.
+Mayor tiempo de simulación requiere más tiempo computacional, lo cual implica, necesariamente, un costo más alto. Por supuesto, la situación empeora si a esto le agregamos
+que en algunos casos es preciso efectuar más de tres réplicas.
+Figura 1.3
+Gráfica de estabilización de
+una variable.
+1.3 Ventajas y desventajas de la simulación
+Como hemos visto hasta ahora, la simulación es una de las diversas herramientas con las
+que cuenta el analista para tomar decisiones y mejorar sus procesos. Sin embargo, se
+debe destacar que, como todas las demás opciones de que disponemos, la simulación de
+eventos discretos presenta ventajas y desventajas que se precisa tomar en cuenta al decidir si es apta para resolver un problema determinado.
+Dentro de las ventajas más comunes que ofrece la simulación podemos citar las
+siguientes:
+a) Es muy buena herramienta para conocer el impacto de los cambios en los procesos, sin necesidad de llevarlos a cabo en la realidad.
+b) Mejora el conocimiento del proceso actual ya que permite que el analista vea
+cómo se comporta el modelo generado bajo diferentes escenarios.
+c) Puede utilizarse como medio de capacitación para la toma de decisiones.
+d) Es más económico realizar un estudio de simulación que hacer muchos cambios
+en los procesos reales.
+9
+|- | Capítulo 1 Principios básicos de la simulación
+e) Permite probar varios escenarios en busca de las mejores condiciones de trabajo
+de los procesos que se simulan.
+f ) En problemas de gran complejidad, la simulación permite generar una buena
+solución.
+g) En la actualidad los paquetes de software para simulación tienden a ser más sencillos, lo que facilita su aplicación.
+h) Gracias a las herramientas de animación que forman parte de muchos de esos
+paquetes es posible ver cómo se comportará un proceso una vez que sea mejorado.
+Éstas son algunas de las desventajas que la simulación puede presentar:
+a) Aunque muchos paquetes de software permiten obtener el mejor escenario a
+partir de una combinación de variaciones posibles, la simulación no es una herramienta de optimización.
+b) La simulación puede ser costosa cuando se quiere emplearla en problemas relativamente sencillos de resolver, en lugar de utilizar soluciones analíticas que se
+han desarrollado de manera específica para ese tipo de casos.
+c) Se requiere bastante tiempo — por lo general meses— para realizar un buen
+estudio de simulación; por desgracia, no todos los analistas tienen la disposición
+(o la oportunidad) de esperar ese tiempo para obtener una respuesta.
+d) Es preciso que el analista domine el uso del paquete de simulación y que tenga
+sólidos conocimientos de estadística para interpretar los resultados.
+é) En algunas ocasiones el cliente puede tener falsas expectativas de la herramienta
+de simulación, a tal grado que le asocia condiciones similares a un video juego o
+a una bola de cristal que le permite predecir con exactitud el futuro.
+1.4 Elementos clave para garantizar el éxito
+de un modelo de simulación
+Pese a los beneficios que conlleva la simulación, es imposible garantizar que un modelo
+tendrá éxito. Existen ciertas condiciones clave que pueden traer problemas si no se les
+pone atención al m omento de usar la simulación para la toma de decisiones. A continuación destacaremos algunas de las causas por las que un modelo de simulación podría no
+tener los resultados que se desean.
+Tamaño insuficiente de la corrida. Como se mencionó antes, para poder llegar a conclusiones estadísticas válidas a partir de los modelos de simulación es necesario que las
+variables aleatorias de respuesta se encuentren en estado estable. El problema estriba en
+que, por lo general, cuando el modelo consta de más de una variable de decisión, es
+difícil que éstas alcancen un estado estable al mismo tiempo: es posible que una se
+encuentre estable y la otra no en un m omento determinado, por lo que las conclusiones
+respecto de la segunda variable no serán confiables en cuanto a la estadística.
+Variable(s) de respuesta mal definida(s). Aun cuando el modelo de simulación sea muy
+eficiente y represente en gran medida la realidad, si la variable de respuesta seleccionada
+10
+1.4 Elementos clave para garantizar el éxito de un modelo de simulación |~ j
+no es la apropiada, será imposible tomar decisiones que tengan impacto en la operación
+del sistema bajo estudio.
+Por ejemplo, digamos que una variable de respuesta es el nivel de inventarios de
+cierto producto, sin embargo, la política de la empresa establece que no se debe parar
+ninguno de los procesos de fabricación. En consecuencia, el problema no será el inventario final, sino el ritmo de producción necesario para que aquel cumpla con los requerimientos de diseño que se desean.
+Errores al establecer las relaciones entre las variables aleatorias. Un error común de
+programación es olvidar las relaciones lógicas que existen entre las variables aleatorias
+del modelo, o m inim izar su impacto. Si una de estas variables no está definida de manera
+correcta, es posible tener un modelo que se apegue a la realidad actual; sin embargo, si
+el sistema no se lleva hasta su m áxim a capacidad para observar su comportamiento,
+podría resultar imposible visualizar el verdadero impacto de las deficiencias.
+Errores al determinar el tipo de distribución asociado a las variables aleatorias del
+modelo. Este tipo de problema es muy similar al anterior, pero en este caso se utilizan
+distribuciones que no son las más adecuadas o que responden únicamente a un intento
+de simplificar los estudios estadísticos. Digamos, por ejemplo, que se nos dan los siguientes parámetros de producción aproximados: mínimo 10, máximo 40, y promedio 30. En
+esta circunstancia la tentación de simplificar el estudio de la variable asignándole una
+distribución triangular con parámetros (10, 30, 40) es muy grande; no obstante, hacerlo
+afectaría de manera importante los resultados de la simulación, pues el modelo podría
+alejarse de lo que sucede en la realidad.
+Falta de un análisis estadístico de los resultados. Un problema común por el que la
+simulación suele ser objeto de crítica, radica en asumir que se trata de una herramienta
+de optimización. Esta apreciación es incorrecta, ya que involucra variables aleatorias y
+características propias de un modelo que incluye probabilidades. Por lo mismo — como
+se apuntó antes— , es necesario realizar varias corridas a fin de producir diferentes resultados finales para las variables de respuesta y, a partir de esos valores, obtener intervalos
+de confianza que puedan dar un rango en dónde encontrar los valores definitivos. Este
+tipo de problemas se presentan también al comparar dos escenarios: podríamos encontrar un mejor resultado para uno de ellos, pero si los intervalos de confianza de las
+variables de respuesta se traslapan resultaría imposible decir que el resultado de un escenario es mejor que el del otro. De hecho, en lo que a la estadística se refiere, ambos resultados pueden ser iguales. En ese caso incrementar el tamaño de corrida o el núm ero de
+réplicas puede ayudar a obtener mejores conclusiones.
+Uso incorrecto de la información obtenida. Un problema que se presenta en ocasiones
+es el uso incorrecto de la información recabada para la realización del estudio, ya sea a
+través de un cliente o de cualquier otra fuente. Muchas veces esta información se recolecta, analiza y administra de acuerdo con las necesidades propias de la empresa, lo que
+implica que no siempre está en el formato y la presentación que se requiere para la simulación. Si la información se utiliza para determinar los parámetros del modelo sin ser
+11
+|- | Capítulo 1 Principios básicos de la simulación
+depurada y reorganizada, es muy probable que la precisión de los resultados del estudio
+se vea afectada.
+Falta o exceso de detalle en el modelo. Otro punto importante a considerar es el nivel
+de detalle del modelo. En muchas ocasiones algún proceso se simplifica tanto que tiende
+a verse como una "caja negra"que nos impide verqué ocurre en el interior, aunque sí haya
+entrada y salida de datos que interactúan con otras partes del modelo. Cuando esto sucede, el impacto que podrían tener los subprocesos que se llevan a cabo en la "caja negra"
+(es decir, del proceso sobresimplificado) no se incluye en la simulación. Por ejemplo, si se
+analiza un sistema de distribución y se da por sentado que el almacén siempre surte sus
+pedidos, no incluiremos el impacto de los tiempos necesarios para surtir las órdenes, ni
+la posibilidad de que haya faltantes de producto; excluiremos también los horarios de
+comida, en los que no se surten pedidos, y las fallas en los montacargas que transportan
+los pedidos hasta los camiones para su distribución. Por otra parte, si el modelo se hace
+demasiado detallado, tanto el tiempo dedicado al estudio como el costo de llevarlo a
+cabo podrían incrementarse sustancialmente. Es labor del encargado de la simulación
+sugerir y clarificar los niveles de detalle que se requieren en el modelo, resaltando los
+alcances y limitaciones de cada uno.
+1.5 Pasos para realizar un estudio de simulación
+Debemos considerar que — igual a lo que ocurre con otras herramientas de investigación— la realización de un estudio de simulación requiere la ejecución de una serie de
+actividades y análisis que permitan sacarle el mejor provecho. A continuación se mencionan los pasos básicos para realizar un estudio de simulación, aunque en muchas ocasiones será necesario agregar otros o suprimir algunos de los aquí enumerados, de acuerdo
+con la problemática en cuestión.
+1. Definición del sistema bajo estudio. En esta etapa es necesario conocer el sistema a modelar. Para ello se requiere saber qué origina el estudio de simulación y
+establecer los supuestos del modelo: es conveniente definir con claridad las variables de decisión del modelo, determinar las interacciones entre éstas, y establecer
+con precisión los alcances y limitaciones que aquel podría llegar a tener.
+Antes de concluir este paso es recomendable contar con la información suficiente para lograr establecer un modelo conceptual o un mapa mental del sistema
+bajo estudio, el cual debe incluir sus fronteras y todos los elementos que lo componen, además de las interacciones entre ellos, los flujos de productos, las personas y los recursos, así como las variables de mayor interés para el problema.
+2. Generación del modelo de simulación base. Una vez que se ha definido el
+sistema en términos de un modelo conceptual, la siguiente etapa del estudio
+consiste en la generación de un modelo de simulación base. No es preciso que
+este modelo sea demasiado detallado, pues se requiere mucha más información
+estadística sobre el comportamiento de las variables de decisión del sistema. La
+generación de este modelo es el primer reto para el programador de la simulación, ya que debe traducir a un lenguaje de simulación la información que se
+12
+1.5 Pasos para realizar un estudio de simulación |
+obtuvo en la etapa de definición del sistema, e incluir las interrelaciones de
+todos los posibles subsistemas que existan en el problema a modelar. En caso
+de que se requiera una animación, éste también es un buen momento para definir qué gráfico puede representar mejor el sistema que se modela.
+Igual que ocurre en otras ramas de la investigación de operaciones,"la simulación exige ciencia y arte en la generación de sus modelos". El realizador de un
+estudio de simulación es, en este sentido, como un artista que debe usar toda su
+creatividad para realizar un buen modelo que refleje la realidad del problema
+que se está analizando. Conforme se avanza en el modelo base se pueden ir
+agregando las variables aleatorias del sistema, con sus respectivas distribuciones
+de probabilidad asociadas.
+3. Recolección y análisis de datos. Es posible comenzar la recopilación de la información estadística de las variables aleatorias del modelo de manera paralela a la
+generación del modelo base. En esta etapa se debe establecer qué información
+es útil para la determinación de las distribuciones de probabilidad asociadas a
+cada una de las variables aleatorias necesarias para la simulación. Aunque en
+algunos casos se logra contar con datos estadísticos, suele suceder que el formato de almacenamiento o de generación de reportes no es el apropiado para
+facilitar el estudio. Por ello, es muy importante dedicar el tiempo suficiente a esta
+actividad. De no contar con la información requerida o en caso de desconfiar de
+la disponible, será necesario realizar un estudio estadístico del comportamiento
+de la variable que se desea identificar, para luego incluirla en el modelo. Más
+adelante se hará el análisis de los datos indispensables para asociar una distribución de probabilidad a una variable aleatoria, así como las pruebas que se le
+deben aplicar. Al finalizar la recolección y análisis de datos para todas las variables del modelo, se tendrán las condiciones para generar una versión preliminar
+del problema que se está simulando.
+4. Generación del modelo preliminar. En esta etapa se integra la información
+obtenida a partir del análisis de los datos, los supuestos del modelo y todos los
+datos necesarios para crear un modelo lo más cercano posible a la realidad del
+problema bajo estudio. En algunos casos — sobre todo cuando se trata del diseño de un nuevo proceso o esquema de trabajo— no se cuenta con información
+estadística, por lo que debe estimarse un rango de variación o determinar (con
+ayuda del cliente) valores constantes que permitan realizar el modelado. Si éste
+es el caso, el encargado de la simulación puede, con base en su experiencia,
+realizar algunas sugerencias de distribuciones de probabilidad que com únm ente se asocien al tipo de proceso que se desea incluir en el modelo. Al finalizar esta
+etapa el modelo está listo para su primera prueba: su verificación o, en otras
+palabras, la comparación con la realidad.
+5. Verificación del modelo. Una vez que se han identificado las distribuciones de
+probabilidad de las variables del modelo y se han implantado los supuestos
+acordados, es necesario realizar un proceso de verificación de datos para comprobar la propiedad de la programación del modelo, y comprobar que todos los
+parámetros usados en la simulación funcionen correctamente. Ciertos problemas, en especial aquellos que requieren muchas operaciones de programación
+13
+|- | Capítulo 1 Principios básicos de la simulación
+o que involucran distribuciones de probabilidad difíciles de programar, pueden
+ocasionar que el comportamiento del sistema sea muy diferente del que se esperaba. Por otro lado, no se debe descartar la posibilidad de que ocurran errores
+humanos al alimentar el modelo con la información. Incluso podría darse el caso
+de que los supuestos iniciales hayan cambiado una o varias veces durante el
+desarrollo del modelo. Por lo tanto, debemos asegurarnos de que el modelo que
+se va a ejecutar esté basado en los más actuales.
+Una vez que se ha completado la verificación, el modelo está listo para su
+comparación con la realidad del problema que se está modelando. A esta etapa
+se le conoce también como validación del modelo.
+6. Validación del modelo. El proceso de validación del modelo consiste en realizar
+una serie de pruebas simultáneas con información de entrada real para observar
+su comportamiento y analizar sus resultados.
+Si el problema bajo simulación involucra un proceso que se desea mejorar,
+el modelo debe someterse a prueba con las condiciones actuales de operación,
+lo que nos dará como resultado un comportamiento similar al que se presenta
+realmente en nuestro proceso. Por otro lado, si se está diseñando un nuevo proceso la validación resulta más complicada. Una manera de validar el modelo en
+este caso, consiste en introducir algunos escenarios sugeridos por el cliente y
+validar que el comportamiento sea congruente con las expectativas que se tienen de acuerdo con la experiencia. Cualquiera que sea la situación, es importante que el analista conozca bien el modelo, de manera que pueda justificar
+aquellos comportamientos que sean contrarios a la experiencia de los especialistas que participan en su validación.
+7. Generación del modelo final. Una vez que el modelo se ha validado, el analista
+está listo para realizar la simulación y estudiar el comportamiento del proceso.
+En caso de que se desee comparar escenarios diferentes para un mismo problema, éste será el modelo raíz; en tal situación, el siguiente paso es la definición de
+los escenarios a analizar.
+8. Determinación de los escenarios para el análisis. Tras validar el modelo es
+necesario acordar con el cliente los escenarios que se quieren analizar. Una
+manera muy sencilla de determinarlos consiste en utilizar un escenario pesimista, uno optimista y uno intermedio para la variable de respuesta más importante. Sin embargo, es preciso tomar en cuenta que no todas las variables se
+comportan igual ante los cambios en los distintos escenarios, por lo que tal vez
+sea necesario que más de una variable de respuesta se analice bajo las perspectivas pesimista, optimista e intermedia. El riesgo de esta situación radica en que
+el analista podría realizar un diseño de experimentos capaz de generar una gran
+cantidad de réplicas, lo que redundaría en un incremento considerable de costo, análisis y tiempo de simulación. Es por ello que muchos paquetes de simulación cuentan con herramientas para realizar este proceso, las cuales eliminan
+la animación y acortan los tiempos de simulación. Estas herramientas permiten
+realizar varias réplicas del mismo escenario para obtener resultados con estadísticas importantes respecto de la toma de decisiones (por ejemplo, los intervalos
+de confianza).
+14
+1.5 Pasos para realizar un estudio de simulación |
+Por su parte, el analista también puede contribuir a la selección de escenarios, sugiriendo aquellos que considere más importantes; al hacerlo dará pie a
+que se reduzca el número de combinaciones posibles.
+9. Análisis de sensibilidad. Una vez que se obtienen los resultados de los escenarios es importante realizar pruebas estadísticas que permitan comparar los escenarios con los mejores resultados finales. Si dos de ellos tienen resultados
+similares será necesario comparar sus intervalos de confianza respecto de la variable de respuesta final. Si no hay intersección de intervalos podremos decir con
+certeza estadística que los resultados no son iguales; sin embargo, si los intervalos
+se sobreponen será imposible definir estadísticamente que una solución es mejor
+que otra. Si se desea obtener un escenario "ganador", será necesario realizar más
+réplicas de cada modelo y/o incrementar el tiempo de simulación de cada corrida.
+Con ello se busca acortar los intervalos de confianza de las soluciones finales y,
+por consiguiente, incrementar la probabilidad de diferenciar las soluciones.
+10. Documentación del modelo, sugerencias y conclusiones. Una vez realizado el
+análisis de los resultados, es necesario efectuar toda la documentación del modelo.
+Esta documentación es muy importante, pues permitirá el uso del modelo
+generado en caso de que se requieran ajustes futuros. En ella se deben incluir los
+supuestos del modelo, las distribuciones asociadas a sus variables, todos sus
+alcances y limitaciones y, en general, la totalidad de las consideraciones de programación. También es importante incluir sugerencias tanto respecto del uso del
+modelo como sobre los resultados obtenidos, con el propósito de realizar un
+reporte más completo. Por último, deberán presentarse las conclusiones del
+proyecto de simulación, a partir de las cuales es posible obtener los reportes
+ejecutivos para la presentación final.
+En la figura 1.4 se presenta una gráfica de Gantt en donde se muestra, a manera de ejemplo, la planificación de los pasos para realizar una simulación que hemos comentado en
+esta sección.
+Actividad
+Definición del sistema
+Modelo de simulación base
+Recolección y análisis de datos
+Modelo preliminar de simulación
+Verificación del modelo
+Validación del modelo
+Modelo final de simulación
+Determinación de escenarios
+Análisis de Sensibilidad
+Documentación Final
+Tiempo
+Figura 1.4 Gráfica de Gantt de un proyectode simulación.
+15
+|- | Capítulo 1 Principios básicos de la simulación
+Podemos decir que la realización de un proyecto de simulación implica tres grandes
+fases. El diseño del modelo del problema a analizar, la construcción del modelo y la experimentación que se puede realizar con éste. La figura 1.5 ilustra una manera alternativa de
+presentar este m ism o proceso.1
+6
+1
+D iseñ o d el m o delo C o n stru cció n Ex pe rimen ta ció n
+Figura 1.5 Representación del ciclo de un proyecto de simulación.
+Como podemos observar en la figura 1.5, la construcción del modelo es sólo una
+parte del beneficio de una herramienta como simulación. También se puede usar para
+hacer análisis con diferentes escenarios y tomar decisiones sustentadas estadísticamente. En el siguiente capítulo revisaremos cómo se modela la variabilidad natural de
+los procesos.
+1.6 Problemas
+1. Determine los elementos de cada uno de los siguientes sistemas, de acuerdo con lo
+que se comentó en la sección 1.2 .
+a) La sala de emergencia de un hospital
+b) Un banco mercantil
+c) Una línea telefónica de atención a clientes
+d) La recepción de un hotel
+é) Un taller de tornos
+f) El proceso de pintura de un automóvil
+g ) Un hospital
+h) Un sistema de respuesta en caso de emergencias
+16
+1.6 Problemas [~]
+2. Defina los elementos de cada uno de estos sistemas, de acuerdo con lo que analizó
+en la sección 1.2 .
+a) El sistema de mantenimiento de los equipos de una empresa, llevado a cabo por
+una cuadrilla de personas
+b) Un aeropuerto
+c) Una bodega de distribución de productos
+d) Una línea embotelladora de refrescos
+e) Un sistema de control de tránsito para la ciudad
+f) Una línea de armado de refrigeradores
+g) Una supermercado
+h) Un taller de mantenimiento de moldes
+3. ¿Cuáles podrían ser las entidades de cada uno de los siguientes sistemas?
+a) Un cajero automático
+b) Un sistema automático de inspección de botellas
+c) Una máquina dobladora de lámina
+d) Un proceso de empaque de televisores
+é) Una sala de urgencias de un hospital
+f) Un almacén de producto terminado
+g ) Una línea de embutido de carnes
+4. ¿Cuáles podrían ser las entidades de cada uno de los siguientes sistemas?
+a) Un sistema de distribución de paquetería
+b) Un sistema de cobranza
+c) Un conmutador telefónico
+d) Un departamento de devolución de mercancía
+e) El abordaje de un crucero por el Caribe
+f) Un taller de reparación de motores
+g) Un centro de despacho y asignación de pedidos de productos
+5. Determine qué atributos podrían ser relevantes para la simulación de los siguientes
+sistemas.
+a) El maquinado de una familia de engranes
+b) Un proceso de pintura de refrigeradores
+c) Un sistema de recepción de materia prima
+d) Un proceso de soldadura para varios productos
+é) Una sala de tratamientos dentales
+f) Un sistema de registro de pacientes en un hospital
+g) Un sistema de localización de mercancía por radio frecuencia
+6. ¿Qué atributos podrían ser relevantes para la simulación de los siguientes sistemas?
+a) Un proceso de empaque de 10 productos por caja, donde cada producto es diferente
+b) Un proceso de separación de 3 productos para enviarlos a sus respectivas áreas
+de procesamiento
+17
+Capítulo 1 Principios básicos de la simulación
+c) Un sistema de inspección de calidad de piezas maquinadas
+d) Un sistema de programación de mantenimiento que califica sus trabajoscomo
+urgentes y no urgentes, además de asignarles etiquetas de "Pendiente de asignar", "Asignado", "En proceso" y "Terminado"
+7. Especifique las variables que podrían ser relevantes en los siguientes sistemas.
+a) El maquinado de una familia de engranes
+b) Un proceso de pintura de refrigeradores
+c) Un sistema de recepción de materia prima
+d) Un proceso de soldadura para varios productos
+é) Una sala de tratamientos dentales
+f) Un sistema de registro de pacientes en un hospital
+g ) Un sistema de localización de mercancía por radio frecuencia
+8. De los siguientes sistemas, ¿cuáles podrían ser clasificados como eventos?
+a) Una sala de urgencias de un hospital
+b) Un sistema de emergencias epidemiológicas
+c) Un sistema de control de calidad de una planta que fabrica botellas
+d) Un restaurante de comida rápida
+é) Una terminal de camiones de carga
+f) Una aduana comercial de importaciones y exportaciones
+9. Determine el promedio móvil de los números de la siguiente tabla y grafique los
+promedios. ¿Llega a estado estable la gráfica? En caso afirmativo, ¿a partir de qué
+valor se puede considerar el inicio del estado estable?
+0.6435 0.9849 0.9152 0.8327 0.2803 0.1730 0.9002 0.1853 0.3499 0.7368
+0.0168 0.1133 0.5673 0.5013 0.0330 0.9814 0.7602 0.1865 0.5518 0.1064
+0.3553 0.3846 0.3063 0.1319 0.3769 0.3809 0.5290 0.8586 0.6225 0.5425
+0.1242 0.2806 0.9285 0.4257 0.5007 0.9997 0.2072 0.0580 0.5460 0.3910
+0.4006 0.2376 0.3883 0.7998 0.9111 0.5554 0.6080 0.6724 0.0332 0.9451
+0.2944 0.5657 0.4072 0.6198 0.6809 0.7154 0.8810 0.3028 0.5950 0.3131
+0.1438 0.7546 0.0982 0.4946 0.1837 0.5438 0.6598 0.6460 0.8039 0.1599
+0.7612 0.8071 0.5163 0.5810 0.6720 0.6020 0.0120 0.4502 0.4228 0.2734
+0.4776 0.1012 0.0935 0.4389 0.7195 0.7738 0.8939 0.5225 0.1220 0.8265
+0.6031 0.9288 0.1209 0.5537 0.1219 0.9657 0.9734 0.9955 0.2281 0.1084
+1 n
+Promedio móvil: rn = —\ r ¡ pora n =1,2,...,100
+n /.i
+18
+1.6 Problemas [~]
+10. Determine el promedio móvil de los números de la siguiente tabla y grafique los
+promedios. ¿Llega a estado estable la gráfica? En caso afirmativo, ¿a partir de qué
+valor se puede considerar el inicio del estado estable?
+0.1762 0.0477 0.5245 0.6735 0.9922 0.3669 0.1380 0.6584 0.5371 0.4580
+0.9750 0.7266 0.2094 0.5885 0.5842 0.5057 0.2614 0.6131 0.8510 0.9502
+0.9770 0.6959 0.2955 0.4447 0.2856 0.3545 0.2401 0.5406 0.0547 0.4552
+0.4181 0.7080 0.5093 0.1922 0.0685 0.3380 0.7969 0.3670 0.4124 0.9608
+0.4409 0.8448 0.4257 0.0763 0.0513 0.8583 0.9419 0.8389 0.0096 0.0633
+0.6124 0.8186 0.1288 0.8095 0.1313 0.8238 0.9628 0.0736 0.8992 0.3657
+0.7017 0.8310 0.2849 0.5471 0.3716 0.7481 0.0009 0.0936 0.2608 0.5415
+0.9343 0.5679 0.0116 0.3081 0.6192 0.4047 0.9659 0.5638 0.7183 0.5649
+0.1087 0.8235 0.9399 0.6169 0.0711 0.3051 0.4250 0.5276 0.2523 0.1242
+0.8740 0.0961 0.2166 0.5799 0.2477 0.1443 0.4937 0.7373 0.9575 0.1706
+Promedio móvil:
+in
+n /-i
+para n =1,2, ...,100
+11. Genere en una hoja de cálculo 100 números con la función x¡ = —
+3ln(1 — ); donde r;.es
+un número pseudoaleatorio entre cero y uno, obtenido a partir de la función
+ALEATORIO de la hoja de cálculo. Suponga que estos valores son tiempos de proceso
+de cierta pieza. Determine un promedio móvil de estos valores conforme se va realizando el procesamiento de las piezas, y grafique ese promedio. ¿El tiempo promedio
+de proceso es estable? ¿Y si en lugar de 100 se generan 200 números? (Sugerencia:
+Para evitar que se recalculen los números aleatorios es necesario copiarlos y pegarlos
+mediante pegado especial de sólo valores).
+12. En una hoja de cálculo genere 100 números con la función x¡ =5 + 10/;.;donde/;.es un
+número pseudoaleatorio entre cero y uno, obtenido a partir de la función ALEATORIO
+de la hoja de cálculo. Suponga que estos valores son tiempos de atención a clientes
+en un banco. Determine un promedio móvil de estos valores conforme se va realizando la atención de los clientes, y grafique ese promedio. ¿El tiempo promedio de
+atención a clientes es estable? ¿Qué pasa si ahora se generan 200 números?
+13. Genere en una hoja de cálculo números con las siguientes funciones:
+a) x,. = - 2 0 *ln (r,*ry)
+b) x , = - 1 0 *ln (o */)*/•,*/;)
+c) x¡ = —
+5 *ln(r, *r¡ *rk *rl *rm*rn*r0 *rp)
+19
+|- | Capítulo 1 Principios básicos de la simulación
+Donde r,,rj ,rk,rl,rm,rn,rolrp son números pseudoaleatorios entre cero y uno, obtenidos a
+partir de la función ALEATORIO de la hoja de cálculo. Suponga que estos valores son
+tiempos de reparación de una máquina. Determine un promedio móvil de estos valores
+conforme se van realizando mantenimientos, y grafique ese promedio. ¿Cuál de las tres
+funciones llega a estado estable más rápidamente? ¿En qué punto del tiempo llega cada
+una a estado estable? ¿A qué valor converge el promedio en cada una?
+Referencias
+[1] Goodsell, C. A. y Van Kely(T. J. (2004)."lnventory Management Simulation atCAT Logistics", En J.
+A. Joines, R. R. Barton, K. Kang, y P. A. Fishwick (Eds), pp 1185-1190.
+[2] Chan, F.T.S., N. K. H., Tang, H. C. W., Lau, y R. W. L., Ip (2002). "A Simulation Approach in Supply
+Chain Management", IntegratedManufacturing Systems, volumen 13 {número2), pp 117-122.
+[3] O'Kane, J. (2004)."Simulating production performance: cross case analysis and policy implica-
+tions" IndustrialManagement and Data Systems, volumen 104 {número4), pp. 309-321.
+[4] Mahanti, R. y Antony,J (2005)."Confluence of Six Sigma, Simulation and Software Development"
+ManagerialAuditing Journal, volumen 20 (número 7), pp. 739-762.
+[5] Strauss, U. (2006). "Using a Business Simulation to Develop Key Skills - the MERKIS Experience",
+Industrialand Commercial Training, volumen 38 (número 4), pp. 213-216.
+[6] García, H.y Centeno, M. A. (2009)."S.U.C.C.E.S.S.F.U.L.: a Frameworkfor Designing Discrete Event
+Simulation Course", Proceed’
+mgsofthe 2009 WinterSimulation Conference, M. D. Rossetti, R. R. Hill,
+B. Johansson, A. Dunkin y R. G. Ingalls (Eds), pp. 289-298.
+20
+

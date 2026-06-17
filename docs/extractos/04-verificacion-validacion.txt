@@ -1,0 +1,1357 @@
+Simulación de variables
+aleatorias
+4.1 Verificación y validación de los modelos de simulación
+4.2 Simulaciones no terminales o de estado estable
+4.3 Modelos de simulación
+4.4 Selección de lenguajes de simulación
+4.5 Caso de estudio 1
+4.6 Caso de estudio 2
+4.7 Problemas
+n Capítulo 4 Simulación de variables aleatorias
+4.1 Verificación y validación de los modelos de simulación
+Gracias al avance tecnológico, en la actualidad existen en el mercado aplicaciones con
+interfaces gráficas tan poderosas que permiten a muchos usuarios con inclinaciones técnicas desarrollar modelos en el área de la simulación. Por desgracia, en general, dichos
+usuarios, aunque aprenden a usar el lenguaje relacionado y manejan algunos de los conceptos básicos, ponen muy poca atención al análisis correcto de los resultados. Así,
+muchos estudios son interpretados de manera errónea y es muy probable que conduzcan, en consecuencia, a malas decisiones.
+El fenómeno que acabamos de describir ocurre por razones como éstas: en primer
+lugar, el falso sentido de seguridad que desarrolla el usuario por el simple hecho de conocer el lenguaje utilizado en el área; la facilidad de uso del software de simulación actual y
+su capacidad para desarrollar gráficos y animaciones y, sobre todo, la dificultad implícita
+en el análisis estadístico de la información. Es muy común encontrar personas que después de simular un sistema estocástico aseguran de manera bastante ingenua que el
+resultado de la variable de respuesta es un valor único — por ejemplo, que el número de
+piezas que se acumulan ante una máquina es tan sólo el promedio de la variable— , y
+dejan de lado un completo análisis estadístico de dicha variable. Para evitar que el lector
+se convierta en uno de esos usuarios, aquí se discutirán los aspectos mínimos que deben
+cuidarse en el análisis de las variables de salida.
+Para empezar, debemos distinguir dos categorías entre los modelos de simulación:
+modelos de categoría terminal y modelos no terminales o de estado estable. A continuación se explica esta clasificación con más detalle.
+4.1.1 Simulaciones terminales
+Los modelos de tipo terminal tienen como característica principal la ocurrencia de un
+evento que da por terminada la simulación. Un ejemplo sería el siguiente: digamos que
+nos interesa conocer el tiempo que llevaría procesar un lote de 10 piezas, el tiempo
+requerido para vender 100 periódicos, o el número de clientes que se atiende en una
+cafetería entre las 8:00 y las 9:00 a.m. El análisis estadístico recomendado para este tipo
+de simulaciones involucra la utilización de intervalos de confianza y la determinación de
+la distribución de probabilidad de la variable de salida.
+4.1.1.1 Intervalos de confianza
+Debido a la naturaleza aleatoria de los resultados de este tipo de modelos, es necesario
+determinar su distribución de probabilidad y su intervalo de confianza en las diferentes
+réplicas. En la sección 3.3 del capítulo anterior se discute cómo obtener la distribución de
+probabilidad de una variable aleatoria; por lo tanto, aquí nos ocuparemos de los intervalos de confianza.
+Si la variable aleatoria sigue una distribución normal, el intervalo de confianza está
+dado por:
+4.1 Verificación y validación de los modelos de simulación
+En caso de que la variable aleatoria siga otro tipo de distribución, el intervalo de confianza es relativamente más amplio, y se calcula como:
+IC = x +
+yfra
+En ambas ecuaciones:
+r = Número de réplicas
+a = Nivel de rechazo
+- 1V
+* =-r L x¡
+' m
+, V I
+' i ¡_ i
+S =
+Ejemplo 4.1
+Los resultados de 10 réplicas de la simulación de un sistema de inventario promedio en
+un almacén son 190.3, 184.2, 182.4, 195.6, 193.2, 190.5, 191.7, 188.5, 189.3, 188.4.
+Determine el intervalo de confianza con un nivel de aceptación de 95%.
+La media y la desviación estándar de la muestra son:
+x = 189.41
+S = 3.916
+Bajo la premisa de que el inventario promedio sigue una distribución normal, el intervalo
+de confianza se calcularía de la siguiente forma:
+IC =
+IC = 189.41
+a/2'r-1
+3.916
+\/í0
+(^0.025,9 )
+v'10
+el factor fQ0259se obtiene de la tabla de distribución t que se encuentra en los anexos.
+IC = 1 8 9 .4 1 - ^ ¿ (2 2 6 2 ) 189.41+^1^(2.262)
+vi o ‘ x / To
+IC = [186.60,192.21] piezas promedio en el almacén.
+Si la variable aleatoria no fuera normal, o si la suposición de normalidad se considerara
+inadecuada, el intervalo de confianza se calcularía así:
+115
+n Capítulo 4 Simulación de variables aleatorias
+IC =
+IC =
+s
+X
+v ra
+x +
+v 'ra
+189.41
+3.916
+189.41+
+3.916
+V10(0.05) ' V í 0(0.05)
+IC = [183.87,194.94] piezas promedio en el almacén.
+En consecuencia, si la variable aleatoria sigue una distribución normal y realizamos 100
+réplicas del experimento, esperamos que el resultado de 95% de las mismas se encuentre
+entre 186.08 y 192.73, a diferencia de lo que ocurriría en una variable no normal, en donde después de 100 réplicas del experimento esperamos que 95% de ellas se encuentren
+entre 183.87 y 194.94; lo cual implica mucho menos exactitud.
+Ejem p lo 4.2
+Un cliente ha solicitado la entrega de un pedido de 100 artículos. Como analistas, deseamos conocer un valor estimado del tiempo promedio de entrega del pedido, y un intervalo de confianza con un nivel de 90%.
+Por el hecho de que este problema exije una simulación de tipo terminal, debemos
+desarrollar un modelo y realizar suficientes réplicas independientes para obtener la distribución de probabilidad y el intervalo de confianza que nos interesan. Con este propósito realizamos 30 réplicas, y obtuvimos los siguientes resultados del tiempo de entrega
+del producto, medido en días transcurridos desde la formulación del pedido.
+9.57 4.81 7.33 5.72 7.90 12.03 6.30 5.83 8.39 9.74
+6.55 2.92 10.65 7.85 8.04 4.60 10.20 7.27 6.32 7.08
+4.69 6.77 4.85 5.72 9.75 6.33 8.35 8.89 5.83 3.77
+En la figura 4.1 se muestran el histograma del tiempo de entrega y el resultado de la
+prueba de bondad de ajuste.
+Distribución
+fto
+Normal (7.14, 2.12)
+Figura 4.1 Histograma
+de las réplicas del
+modelo de tiempo
+de entrega del producto
+(ejemplo 4.2).
+116
+4.2 Simulaciones no terminales o de estado estable | ^
+Si tomamos en cuenta la evidencia estadística de normalidad, así como la media y la
+desviación estándar de la muestra, calculamos el intervalo de confianza así:
+x = 7.14
+s= 2.12
+IC =
+IC = 7.14-
+2.12
+\ 30
+(W ao )
+2.12
+7.14 +
+v30
+(^ 0.05,30 )
+nuevamente el factor ^O
+5í30 se obtiene de la tabla de distribución f que se encuentra en
+los anexos.
+IC = 7 .1 4 - ^ ( 1 .6 9 7 )
+n
+/30
+IC = [6.46, 7.79] días
+7.14+ H 1 ( 1 .697)
+%/30
+4.2 Simulaciones no terminales o de estado estable
+A diferencia de los modelos anteriores, las simulaciones no terminales o de estado
+estable no involucran una ocurrencia en el tiempo en que tengan que finalizar. Por
+ejemplo, si deseáramos conocer el número de máquinas que deben instalarse en un
+sistema de producción cuya operación tiene que mantenerse activa continuamente
+durante todo el año, podríamos modelar el sistema hasta que la variable de interés
+llegara a un estado estable. En este caso surge la necesidad de determinar la longitud
+de la corrida para asegurar la estabilización de los resultados del modelo. Veamos cómo
+satisfacer dicho requisito.
+4.2.1 Longitud de las réplicas
+Para que el resultado de una variable aleatoria llegue al estado estable en una simulación
+no terminal, es necesario garantizar que la longitud de la réplica, n, sea lo suficientemente
+grande para que la variación entre réplicas no difiera de cierta exactitud, e , el 100(1 - a)%
+de las veces.
+En caso de normalidad, el tamaño de corrida de la simulación se calcula como:
+Ejemplo 4.3
+Determine la longitud de la réplica para estimar, dentro de un rango de ±2, el valor de una
+variable normal con desviación estándar 4 y un nivel de aceptación de 95% (nivel de
+rechazo de 5%).
+117
+n Capítulo 4 Simulación de variables aleatorias
+Solución:
+n = =((2)(1.96))2=15.36
+n = 16
+La figura 4.2 representa los resultados de la simulación de seis réplicas independientes de
+longitud n = 16 de una variable aleatoria con distribución norm al y desviación estándar 4. Como puede ver, los resultados finales de la variable aleatoria se encuentran dentro
+de la exactitud deseada. Dado el nivel de aceptación de 95% (nivel de rechazo de 5%), si
+realizáramos 100 réplicas cabría esperar que cinco de ellas estuvieran fuera de la exactitud deseada.
+Si se tiene la certeza de normalidad pero se desconoce el valor de la desviación
+estándar, será necesario realizar una corrida inicial de tamaño n ' para determinar un estimador de la desviación. En este caso la longitud de la réplica se determina mediante
+n = ^“ (fa/2,n'-l) j
+Ejemplo 4.4
+Se realizó una corrida inicial de tam año n ' = 10 para estim ar la desviación estándar
+s = 13.21 de una variable norm al. Determ ine la longitud de la réplica para estim ar el
+valor medio dentro de un rango de ±0.3 con un nivel de aceptación de 95% (nivel de
+rechazo 5%).
+118
+4.2 Simulaciones no terminales o de estado estable | ^
+Solución (vea la figura 4.3):
+(13.21.. .
+n ~ ■ (^0025,9 )
+0.3
+=((44.033)(2.262))2=9920.83
+n =9920
+Réplica d e longitud 9920
+105
+103
+101
+99
+97
+95
+1 1001 2001 3001 4001 5001 6001 7001 8001 9001
+Figura 4.3
+Com portam iento del
+promedio de la
+variable
+aleatoria
+normal;
+exactitud
+deseada de
+0.045tr.
+Cuando se desconoce el tipo de distribución de la variable aleatoria a simular o bien
+la suposición de normalidad no existe, es preciso hacer uso del teorema deTchebycheff
+para calcular la longitud de la réplica. En este caso se utiliza
+n =
+11 a
+a
+Ejemplo 4.5
+Supongamos que la suposición de normalidad del ejemplo anterior no es válida, y consideremos la misma información con r í = 10 y s= 1321. La longitud de la réplica para estim ar el valor de la variable dentro de un rango de ±0.3 con un nivel de aceptación de 90%
+(nivel de rechazo 10%) es:
+1
+n = —
+a
+a
+n =
+0.1
+13.21
+0.3
+= 19389.3
+n = 19390
+119
+| ~| Capítulo 4 Simulación de variables aleatorias
+Este resultado concuerda con el concepto expuesto en el ejemplo 4.1: para distribuciones
+diferentes, aun con los mismos rangos deseados, los requerimientos de simulación cambian, en este caso respecto de la n. Ahora bien, veamos qué sucede al m omento de simular la variable aleatoria exponencial. La figura 4.4 muestra el comportamiento promedio
+de la variable; a pesar de haberla simulado en 9920 ocasiones, dicha variable está lejos de
+lograr la exactitud que se observa en la figura 4.3, en donde la variable simulada sigue
+una distribución normal. Para que el com portam iento de la variable llegue a la zona
+de estabilización con la exactitud deseada de 0.045o-, es preciso generar 19390 variables
+exponenciales (al simular solamente 9920 variables exponenciales la exactitud es de
+0.063o-).
+105
+103
+101
+99-
+97
+95
+Réplica d e longitud 9920
+1 1001 2001 3001 4001 5001 6001 7001 8001 9001
+Figura 4.4
+Com portam iento
+del promedio de
+la variable
+aleatoria
+exponencial;
+exactitud lograda
+d e 0.063o-.
+Ejemplo 4.6
+Determinar la longitud de la réplica para estimar, dentro de un rango de ±0.5 con un nivel
+de aceptación de 90% (nivel de rechazo 10%), el valor promedio de una variable con cr =
+8. Se desconoce la distribución de probabilidad de la variable.
+Solución:
+n = (—
+0.1\ 0.5
+= 2560
+Ejemplo 4.7
+Determine la longitud de la réplica, de manera que el estimado del valor promedio de
+una variable con distribución de Weibull y desviación estándar a no difiera en más de V
+a
+de la desviación estándar, con un nivel de rechazo de 5% (nivel de aceptación 95%).
+120
+4.3 Modelos de simulación |
+Solución:
+n = —
+a
+1
+n = —
+a 1
+—a
+4
+= l ( 4 ) ; = ^ = 320
+oí ' 0.05
+En la figura 4.5 se muestran los resultados de 10 réplicas de longitud 320; cada una representa el promedio móvil de una variable aleatoria de Weibull con cr de 1.6. De acuerdo
+con los cálculos del ejemplo, esta longitud de la réplica debería asegurar la estabilización
+de la variable aleatoria — lo cual aparentemente ocurre, según la gráfica— , con una exactitud de 0.25(7. Los resultados confirman los cálculos, ya que el valor final de las réplicas
+estuvo entre 54.41 y 54.57. La diferencia de 0.16 equivale a una exactitud relativa a la
+desviación estándar de apenas 0.1(7.
+10 réplicas de variables aleatorias Weibull
+valores finales mínimo 54.41, máximo 54.57
+60 ----------------------------------------------------------------------
+52
+48 luuuiiniwuuiiiiumuiiiuuniHniiuiiiiinniuiiiiiuimiiiuuiiimiuuiiimmuuiiuimniiiuuimuuiuuiiitmmiiiumuniii
+1 100 199 298
+Figura 4.5
+Com portam iento del
+promedio de la
+variable aleatoria de
+W eibull; exactitud
+deseada d e 0.25o-.
+4.3 Modelos de simulación
+Con el propósito de dar una idea de cómo desarrollar un modelo de simulación y de qué
+manera emplear los conceptos expuestos a lo largo del presente capítulo, a continuación
+se presentan algunos ejemplos programados en un programa de hoja de cálculo.
+121
+| ~| Capítulo 4 Simulación de variables aleatorias
+4.3.1 Modelo de una línea de espera con un servidor
+Ejemplo 4.8
+El tiempo que transcurre entre la llegada de ciertas piezas a una estación de inspección
+sigue una distribución exponencial con media de 5 minutos/pieza. El proceso está a cargo de un operario, y la duración de la inspección sigue una distribución normal con
+media de 4.0 y desviación estándar de 0.5 minutos/pieza. Calcule el tiempo promedio de
+permanencia de las piezas en el proceso de inspección.
+Para solucionar el problema anterior se debe:
+1. Construir una tabla de eventos en la que se describa la relación entre las variables
+involucradas en el proceso. Para la construcción de dicha tabla es preciso identificar los elementos que se listan a continuación.
+Variable de estado Tiempo en el sistema de inspección (7)
+Entidades Piezas
+Eventos Tiempo de llegada (2)
+Fin de la inspección (5)
+Evento secundario Inicio de la inspección (3)
+Actividades Tiempo entre llegadas (1)
+Tiempo de inspección (4)
+Los números entre paréntesis indican la columna que ocupa cada elemento en
+las tablas 4.1 y 4.2.
+2. Defina las relaciones lógico-matemáticas entre los elementos; en la tabla 4.1 se
+describen, por ejemplo, las siguientes relaciones:
+a) El tiempo entre llegadas es una variable aleatoria, que se simula por medio del
+generador RANDO o ALEATORIOO de la hoja de cálculo de Excel y la función
+generadora de variables exponenciales E = - 5 ln(1 - r ).
+b) El evento tiempo de llegada de la pieza corresponde al valor acumulado de la
+columna (1).
+c) Si se toma en cuenta que solamente existe un operario encargado de la tarea,
+el inicio déla inspección puede ocurrir cuando la pieza entra al sistema, esto,
+en caso de que el operario esté ocioso (2), o bien cuando termina de inspeccionar la pieza anterior (5).
+d) El tiempo de inspección es una variable aleatoria normal con media 4 y desviación estándar 0.5, generada mediante la función interna normal acumulada
+inversa (NORMINV O DISTNORMINV) y como probabilidad el generador de
+números aleatorios RANDQ o ALEATORIOQ.
+122
+4.3 Modelos de simulación |
+e) El fin de la inspección se calcula sumando el tiempo de inspección (4) al tiempo de inicio de la inspección (3).
+f) La variable Tiempo en inspección se calcula, finalmente, como la diferencia
+entre el tiempo de llegada (2) y el fin de la inspección (5).
+g) Si bien no forma parte del objetivo del ejemplo, también es posible determinar el tiempo de espera de una pieza antes de ser inspeccionada, ya que es
+igual a la diferencia entre el tiempo de inicio de inspección (3) y el tiempo de
+llegada de la pieza (2).
+h) Esta última columna permite calcular el tiempo promedio de inspección
+como promedio móvil: cada vez que una nueva pieza es simulada, el tiempo
+promedio de inspección se recalcula.
+Tabla 4.1 Relación entre los eventos y actividades involucradas en el proceso (ejemplo 4.8).
+| Pieza
+Tiempo entre
+llegadas
+(1)
+Tiempo de
+llegada
+(2)
+Inicio de la
+inspección
+(3)
+_______ s_______
+Tiempo de inspección
+(4)
+n
+Fin de la
+inspecdón
+(5)
+Tiempo en
+inspección
+(6)
+Tiempo
+en espera
+(7)
+Tiempo promedio en
+inspección
+(8)
+1
+2
+3
+=-5‘LN(1-RAND()l
+=-5*LN(1-RAND0>
+=-5'lN(1-RAND0)
+=-5TN(1-RAND<))
+=D5
+=D6*E5
+=D7*E6
+=D8*E7
+=E5
+=MAX(E6 H5)
+r MAX(E7.H6)
+=MAX(E8.H7)
+=NORMINV(RAND<) 4.0 5)
+=NORMINV(RAND<) 4.0 5)
+=NORMINV(RAND04.0 5)
+=F5*G5
+■F6«G 6
+=F7«G7
+=F8*G8
+=H5-E5
+«HS-E6
+=H7-E7
+=H8-E8
+=F5-E5
+-F6-E6
+“ F7-E7
+=F8-E8
+=AVERAGE(SlS515)
+=AVERAGE(SlS516)
+=AVERAGE(SIS517)
+=AVERAGE(SIS5 18)
+3. Una vez definidas las relaciones se simula el proceso, al hacerlo, se debe cuidar
+que el tamaño de la réplica o experimento sea lo suficientemente grande para
+asegurar la estabilidad del resultado final. La réplica cuyos resultados se ilustran
+en la tabla 4.2 se realizó con 1500 piezas; la información nos indica que el tiempo
+promedio de espera es de 15.05 minutos/pieza. Además de este resultado, la
+columna 8 permite visualizar la estabilización del sistema mediante una gráfica
+de líneas.
+Tabla 4.2 Simulación del proceso de inspección (en una hoja de cálculo de Excel).
+Pieza
+Tiempo
+entre
+llegadas
+(1)
+Tiempo
+de
+llegada
+(2)
+Inicio
+déla
+inspección
+(3)
+Tiempode
+inspección
+(4)
+Finde la
+inspección
+(5)
+Tiempo en
+inspección
+(6)
+Tiempo
+en
+espera
+(7)
+Tiempo
+promedio en
+inspección
+(8)
+1 4.82 4.82 4.82 4.03 8.84 4.03 0.00 4.03
+2 2.77 7.59 8.84 4.77 13.61 6.02 1.25 5.02
+3 3.72 11.32 13.61 3.97 17.59 6.27 2.30 5.44
+4 3.39 14.71 17.59 3.71 21.30 6.59 2.88 5.73
+5 2.59 17.30 21.30 3.10 24.40 7.10 4.00 6.00
+123
+| ~| Capítulo 4 Simulación de variables aleatorias
+6 0.19 17.49 24.40 2.64 27.04 9.56 6.91 659
+7 1.85 19.33 27.04 4.34 31.38 12.05 7.71 7.37
+8 0.93 20.26 31.38 4.16 3554 15.28 11.12 8.36
+9 4.65 24.92 35.54 4.41 39.95 15.03 10.63 9.10
+10 6.02 30.94 39.95 4.14 44.09 13.15 9.01 9.51
+. . . . . . . _ . . . . . . > . . . .
+1495 0.04 7380.97 7390.99 3.68 7394.66 13.70 10.02 15.02
+1496 1.46 7382.42 7394.66 4.45 7399.11 16.69 1224 15.02
+1497 1.56 7383.99 7399.11 4.32 7403.43 19.45 15.13 15.03
+1498 1.98 7385.97 7403.43 3.66 7407.09 21.13 17.47 15.03
+1499 0.37 7386.34 7407.09 3.48 7410.57 24.23 20.75 15.04
+1500 1.86 7388.20 7410.57 4.57 7415.15 26.94 22.37 15.05
+En la figura 4.6 se muestra la gráfica de estabilización que se obtuvo a partir de la
+columna 8 (Tiempo promedio en inspección). Dicha gráfica nos indica que el tamaño de
+la réplica es lo suficientemente grande para asegurar la convergencia del resultado. Cabe
+señalar que esta gráfica de estabilización corresponde a una réplica diferente a la de la
+tabla de eventos.
+Figura 4.6
+Periodo de
+estábiliza-
+ció n d e
+tiempo promedio de
+permanencia en el sistema.
+Al trabajar con procesos donde se involucran variables, actividades y eventos aleatorios, las variables de estado o variables de respuesta serán, en consecuencia, aleatorias. La
+figura 4.7 muestra las gráficas de estabilización de 5 diferentes réplicas del mismo modelo. Si bien la estabilización está asegurada, el resultado final nunca es el m ism o; es evidente que replicar el experimento debe ser una práctica común en cualquier simulación.
+Gráfica de estabilización
+124
+4.3 Modelos de simulación |
+Al replicar el experimento 50 veces se obtienen los resultados que se listan en la tabla
+4.3. Para comprender el comportamiento de la variable es necesario analizar estadísticamente esta información.
+Tabla 4.3 Resultados de 50 réplicas del experimento.
+10.44 11.53 14.58 11.43 1427
+12.63 1522 10.66 12.00 1023
+11.06 1022 17.09 14.62 13.90
+12.01 11.30 12.55 1225 16.34
+13.49 12.52 11.55 11.73 15.31
+10.57 10.47 10.05 11.85 13.12
+10.97 10.41 11.66 10.48 10.59
+13.75 11.88 15.09 10.12 9.69
+12.97 12.34 11.21 13.17 13.66
+12.36 11.63 10.19 1156 10.59
+El análisis estadístico de las réplicas — realizado en este caso con la herramienta
+Stat::Fit de ProModel— permite concluir, a través de una prueba de bondad de ajuste,
+que el tiempo promedio de espera en el proceso de inspección sigue una distribución de
+Erlang con los siguientes parámetros: localización 9, forma 3 y escala 1.06 (vea la figura
+4.8); además, tenemos los siguientes estadísticos básicos:
+• Media: 12.18 minutos/pieza
+• Desviación estándar: 1.76 minutos/pieza
+• Intervalo de confianza con 1 - a = .95: [11.66,12.69] min/pieza
+125
+| ~| Capítulo 4 Simulación de variables aleatorias
+• Valor mínimo en la muestra: 9.69 minutos/pieza
+• Valor m áxim o en la muestra: 17.09 minutos/pieza
+• Coeficiente de asimetría (skewness): 0.8177
+• Curtosis:-0.071
+4.3.2 Modelo de un proceso de ensamble e inspección
+Ejemplo 4.9
+Dos barras metálicas de diferente longitud son unidas mediante un proceso de soldadura
+para formar una barra de mayor longitud. La longitud del primer tipo de barra sigue una
+distribución uniforme entre 45 y 55 cm . La longitud del segundo tipo de barra sigue
+una distribución 4-Erlang con media de 30 cm. Las especificaciones del producto final
+son de 80 ± 10 cm. Determine el porcentaje de barras fuera de especificación.
+Para la solución del ejemplo se requiere:
+• Identificación de los elementos:
+Variable de estado Cantidad de barras fuera de especificación
+Entidades Barras
+Evento Comparación contra especificaciones
+0: Dentro de especificaciones
+1: Fuera de especificaciones
+Actividades Medición de la longitud de la barra 1
+Medición de la longitud de la barra 2
+Soldadura de las barras 1 y 2
+126
+4.3 Modelos de simulación |
+• Construcción de la tabla d e eventos:
+Tabla 4.4 Relación entre los elementos (ejemplo 4.9).
+c
+Probabilidad de
+Longitud barra 1 Longitud barra 2 Longitud total estar fuera de
+[cm] [cm] [cm] Ei Es Estado de la barra especificaciones
+Ensamble (1) (2) (3) (4) (5) (6) (7)
+1 =(55-45)’ RAND()*45 =-(30/4)*LN(RAND() =D5+E5 70 90 =IF(F5<G5,1 .IF(F5>H5.1.0)) =SUM(SIS5 I5VC5
+2 =(55-45)‘ RAND()+45 =-(30/4)*LN(RAND() =D6+E6 70 90 =IF(F6<G6.1 IF(F6>H6.1.0)) =SUM(SIS5 I6)/C6
+3 =(55-45)‘ RAND()+45 =-(30/4)“LN(RAND() =D7+E7 70 90 =IF(F7<G7,1.IF(F7>H7,1.0)) =SUM($IS5 I7>/C7
+4 =(55-45)*RAND()+45 =-(30/4)*LN(RAND() =D8+E8 70 90 =IF(F8<G8,1.IF(F8>H8 1.0)) =SUM(SIS5 I8VC8
+La tabla 4.4 muestra la relación matemática entre las diferentes variables o elementos
+del sistema; fue desarrollada en una hoja de cálculo y el significado de cada columna es
+el siguiente:
+(1) La longitud de la barra 1 es una variable aleatoria con distribución uniforme
+entre 45 y 55 cm . Fue simulada con el generador RAND() o ALEATORIO)) de la
+hoja de cálculo, y CON la ecuación generadora de variables uniform es U.= a +
+(b - a ) r r
+(2) La longitud de la barra 2 es una variable aleatoria simulada con la función
+RANDO o ALEATORIO0, y CON la ecuación generadora de eventos Erlang:
+In d íO -
+4 M
+(3) Longitud total: Esta columna representa el proceso de soldadura, y se obtiene
+sumando las longitudes de las barras pequeñas de las columnas (1) y (2).
+(4) La variable E¡ simula el límite inferior de las especificaciones.
+(5) La variable Es simula el límite superior de las especificaciones.
+(6) Se asigna el atributo de calidad a cada pieza, denominado Estado de la barra,
+mediante la comparación de la longitud total de la barra y los límites de especificación.
+(7) Para determinar la Probabilidad de estar fuera de especificaciones se divide el
+número de piezas defectuosas entre el número de piezas totales. Esto permite
+obtener la probabilidad como promedio móvil, de manera que cada vez que es
+simulado un nuevo ensamble la probabilidad se recalcula.
+• Simulación de sistema.
+En la tabla 4.5 se muestra una réplica con los resultados numéricos de las ecuaciones de
+la tabla 4.4.
+127
+| ~| Capítulo 4 Simulación de variables aleatorias
+Tabla 4.5 Simulación del proceso (en Excel).
+Ensamble
+Longitud
+barra 1
+[cm]
+(1)
+Longitud
+barra 2
+[cm]
+(2)
+Longitud
+total
+[cm]
+(3)
+Ei
+(4)
+Es
+(5)
+Estado
+déla
+barra
+(6)
+Probabilidad
+(7)
+1 47.25 2250 69.75 70.00 90.00 1.00 1.00
+2 48.65 43.32 91.96 70.00 90.00 1.00 1.00
+3 5359 16.32 69.92 70.00 90.00 1.00 1.00
+4 47.79 35.74 83.53 70.00 90.00 0.00 0.75
+5 52.08 25.62 77.70 70.00 90.00 0.00 0.60
+6 51.93 37.48 89.41 70.00 90.00 0.00 0.50
+7 51.31 19.86 71.17 70.00 90.00 0.00 0.43
+8 53.17 39.58 92.75 70.00 90.00 1.00 050
+9 45.58 3253 78.11 70.00 90.00 0.00 0.44
+10 49.10 25.01 74.12 70.00 90.00 0.00 0.40
+- • • “ - • - • - ■ - •
+995 46.83 12.19 59.02 70.00 90.00 1.00 0.50
+996 54.31 8.04 62.35 70.00 90.00 1.00 050
+997 52.36 16.18 68.54 70.00 90.00 1.00 050
+998 49.32 48.40 97.72 70.00 90.00 1.00 050
+999 51.30 6.82 58.11 70.00 90.00 1.00 0.50
+1000 49.88 38.76 88.64 70.00 90.00 0.00 050
+A partir de la información de la variable aleatoria Estado de la barra (columna 6) y
+mediante una prueba de bondad de ajuste, es posible demostrar que esa variable sigue
+una distribución de probabilidad de Bernoulli con media 0.5.
+• Construcción de la gráfica de estabilización.
+La gráfica de estabilización (vea la figura 4.9) de la información de la Probabilidad (columna 7) de la tabla 4.5 permite visualizar que la réplica entra a la zona de estado estable
+después de 200 ensambles, y se mantiene oscilando alrededor de 0.5 hasta el final de la
+simulación. Ésta nos permite comprobar visualmente que el experimento tiene las
+dimensiones suficientes para asegurar la convergencia del resultado.
+128
+4.3 Modelos de simulación |
+Figura 4.9
+Gráfica de estabilización de la probabilidad de que una
+barra esté fuera de
+especificaciones.
+• Réplicas.
+Si se replica el experimento 42 veces, y se modifica sólo la secuencia de números pseudoaleatorios, se obtienen los resultados de la tabla 4.6.
+Ta bla 4 .6 Resultados de 42 réplicas del experimento.
+Probabilidad Gráfica de estabilización
+0.90 ------------------------------------------------------------------
+0.80
+0.70
+0.60
+0.50
+0.40
+0.30
+0.20 -
+0.10
+0.00
+201 401 601 801 1001
+Ensambles
+050 0.49 0.50 0.51 050 0.54
+0.52 0.51 0.48 0.49 051 0.54
+0.50 053 0.53 0.51 0.49 0.49
+051 0.51 052 0.51 052 0.50
+0.51 0.46 0.50 0.52 0.52 0.51
+0.52 0.49 0.50 050 0.50 053
+0.54 0.54 0.49 0.50 0.51 0.53
+• Análisis estadístico de la variable de estado:
+El análisis del resultado de las réplicas de la tabla 4.6 — realizado con ayuda de la herramienta Stat::Fit de ProModel— permite concluir, a través de una prueba de bondad de
+ajuste, que la Probabilidad d e qu e un ensamble esté fuera de especificaciones sigue una
+distribución de Erlang con estos parámetros: localización, 0, forma 31.5, y escala, 0.517
+(vea la figura 4.10).
+129
+n Capítulo 4 Simulación de variables aleatorias
+Figura 4.10
+Histograma d e las
+réplicas (obtenido
+con Stat::Fit).
+Además, la variable de respuesta tiene los siguientes estadísticos:
+• Media: 0.509
+• Desviación estándar: 0.0175
+• Intervalo de confianza con 1 - a = .95: [0.504,0.514] min/pieza
+• Valor mínimo en la muestra: 0.46
+• Valor m áxim o en la muestra: 0.54
+• Coeficiente de asimetría: -0.124
+• Curtosis: 0.014
+4.3.3 Modelo de un sistema de inventarios
+Ejemplo 4.10
+La demanda de azúcar en una tienda sigue una distribución exponencial con media de
+100 kg/día. El dueño de la tienda revisa el inventario cada 7 días, y hace un pedido a la
+planta igual a la capacidad de la bodega menos la cantidad de azúcar que tiene disponible en ese momento; la entrega es inmediata. La demanda no surtida por falta de existencias representa ventas perdidas. La capacidad de alm acenam iento de la bodega es de
+700 kg. El costo de ordenar es de $1,000/orden. El costo de faltante es de $6/kg, y el costo de llevar el inventario es de $ 1/kg. Determine el comportamiento del inventario a lo
+largo del tiempo y el costo promedio/día para un horizonte de dos meses.
+Para la solución del ejemplo se requiere:
+130
+4.3 Modelos de simulación |
+• Identificación de los elementos
+Variable de estado Inventario en el almacén
+Entidades Clientes
+Evento Demanda
+Ventas
+Entrega de material por parte del proveedor
+Actividades Cálculo de los costos
+• Construcción de la tabla de eventos
+Tabla 4.7 Tablas de eventos para el ejemplo 4.10.
+° I _ ir — I i _______I
+10 Dia Entregas del proveedor
+Inventare
+inicial Demanda Ventas hven'.ario ínal
+i* 0 700 =C11 =-1C0*lN(I-RANDO) =F(D11>=F11.F11,D11) =MAX0.SD11-$F11)
+i¿ =B11+1 -IF(MOD(B12.7)-0.700-G11 0) =G11+C12 —'
+1C0*IN(1-RAND()) =F(D12>=E12.E12,D12) =MAX<0.SO12-SF12)
+13 =B12+1 - IF(MOD(B13.7)^0,700 G12 0) -G12+C13 - 1C0‘LN(1-RAND()) -F(D13>-E13.E13,D13) MAX[0.SD13 SE 13)
+14 =B13+1 =F(MOD(B14.7)=0.70OG13 0) =G13*C14 =-1C0‘LN<1-RAND<)} =F(D14> =E14.E14,D14) - MAX[0,SD14-SE14)
+15 =B14* 1 =F(MOD(B15.7)=0,700-G14 0) =G14*C15 --1C0‘LN(1-RAND()) =F(D15> =E15.E15.D15) =MAX0, SD15-SE15)
+(a) Relación entre los elementos
+9 H | ' | J
+10 Costo de ordenar
+Costo de llevar
+inventario Costo de faltante Costo total Costo promedo
+11 =F(MOD(B11.7)=0.1000.0) =1*(D11+G11)/2 =IF(D11<=E11.6*(E11-D11).0) =SUM(J11:L11) =AVERAGE($MS11:M11)
+12 =F(MOD(B12.7)=Ó.10ÓÓ.0) =1*(D12*G12)/2 =IF(D12<=É12.6*(É12-D12).0) =SUM(J12:L12) =AVÉftAÓE($MS11:M12)
+13 =F (MOD(B13.7)=0.1000.0) =1’(D13+G13)/2 =F(D13<=E13.6*(E13-D13).0) =SUM(J13:L13) =AVERAGE($M$11:M13)
+14 - F (MOD(B14.7)-0,1000.0) =1*(D14+G14)/2 IF(D14<~E14,6*(É14 D14).Ó) -SUM(J14:L14) =ÁVERAGE(SMS1Í:M14)
+15 =1*(D15+G15)/2 =IF(D15<-E15,6*(E15-D15).0) =SUM(J15.L15) =AVERAGE($M$11.M15)
+(b) Relación entre los costos
+Las tablas 4.7(a) y 4.7(b) muestran la relación matemática entre las diferentes variables o elementos del sistema; la tabla está desarrollada en un programa de hoja de cálculo, y el significado de cada columna es el siguiente:
+• B: Contador de los Días transcurridos.
+• C: En esta columna se simulan las Entregas de material: cada siete días se restablece el inventario en un nivel de 700 kg. Los valores se calculan como la diferencia
+entre la Capacidad del almacén y el Inventario final del día anterior. El uso de la
+función resid u o o módulo (MOD) permite controlar que la entrega se realice
+cada vez que el Día (columna B) sea múltiplo de siete.
+• D: El Inventario al inicio del día se calcula mediante la suma del Inventario final del
+día anterior y las Entregas de material por parte del proveedor.
+• E: La Demanda es una variable aleatoria con distribución exponencial y media de
+100 kg. Se simula mediante el generador RANDOo ALEATORIO0 de la hoja de cálculo y la ecuación generadora E¡ = - —ln(1—/:).
+131
+| ~| Capítulo 4 Simulación de variables aleatorias
+• F: Las Ventas representan la cantidad que le fue entregada al cliente, y se calcula
+como el valor m ínim o entre el Inventario al inicio del día y la Demanda.
+• G: El Inventario al final del día se calcula mediante la resta de las Ventas (columna
+F) del Inventario inicial del día (columna D), se verifica previamente que no exista
+faltante.
+• H: En esta columna la función residuo o módulo (MOD) permite incrementar en
+$1,000 el Costo de ordenar cada vez que llegue una orden a la tienda.
+• I: Se calcula el inventario promedio durante el día, y el resultado se multiplica por
+$1/kg.
+• J: En caso de no cubrir la Demanda, el Costo de faltante se calcula multiplicando la
+demanda no surtida en ese día por el costo de faltante por unidad, que en el ejemplo es de $6/kg.
+• K: El Costo total se determina mediante la suma de las columnas Costos de inventario, Faltante y Ordenar.
+• L: La forma de calcular esta columna permite tener el Costo total como promedio
+móvil: cada vez que se simula un nuevo día, el costo se recalcula. Con esta columna se analiza la estabilidad de la variable inventario promedio.
+• Simulación de sistema.
+La tabla 4.8 muestra los resultados, es una réplica de 14 días de la simulación del sistema,
+utiliza las ecuaciones de las tablas 4.7(a) y 4.7(b).
+Tabla 4.8 Tabla de eventos del sistema de inventarios (realizada en Excel).
+Día
+Entregas
+del
+proveedor
+Inventario
+inicial Demanda Ventas
+Inventario
+final
+Costo
+de
+ordenar
+Costo
+de llevar
+inventarlo
+Costo
+de
+faltante
+Costo
+total
+Costo
+promedio
+0 700.00 700.00 181.23 181.23 518.77 1000.00 609.39 1609.39 1609.39
+1 518.77 29.40 29.40 489.37 504.07 504.07 1056.73
+2 489.37 205.65 205.65 283.72 386.55 386.55 833.33
+3 283.72 112.36 112.36 171.36 227.54 227.54 681.89
+4 171.36 107.42 107.42 63.94 117.65 117.65 569.04
+5 63.94 77.26 63.94 0.00 31.97 79.96 111.93 492.85
+6 000 43.34 0.00 0.00 0.00 260.06 260.06 459.60
+7 700.00 700.00 42.02 42.02 657.98 1000.00 678.99 1678.99 612.02
+8 657.98 121.36 121.36 536.61 597.30 597.30 610.38
+9 536.61 83.89 83.89 452.73 494.67 494.67 598.81
+10 452.73 139.21 139.21 313.52 383.12 383.12 579.20
+11 313.52 185.00 185.00 128.51 221.01 221.01 549.36
+12 128.51 46.62 46.62 81.89 105.20 105.20 515 19
+13 81.89 329.79 81.89 0.00 40.94 1487.43 1528.37 587.56
+14 700.00 700.00 150.99 150.99 549.01 1000.00 624.51 1624.51 656.69
+132
+4.3 Modelos de simulación |
+• Resultados:
+La figura 4.11 muestra el com portam iento del inventario al inicio del día (columna C)
+a lo largo del tiempo, para el periodo simulado de 60 días.
+Com portam iento del inventario
+700
+600
+500
+400
+300
+200
+100
+0
+22 29
+Ensambles
+50 57
+Fig u ra 4.11 Simulación del sistema de inventarios (realizada en Excel).
+El análisis del costo promedio de operación de la tienda incluye en primera instancia
+las gráficas de estado estable (figura 4.12) de cinco réplicas independientes de los resultados de la tabla 4.8. El resultado nos permite observar la convergencia del costo respecto del tiempo.
+$/día
+1800
+1600
+1400
+1200
+1000
+800
+600
+400
+200
+Costo promedio
+Días
+Figura 4.12
+Costo promedio por
+día d e cinco réplicas
+independientes.
+Los valores finales del costo de operación de estas cinco réplicas son 592.55, 527.45,
+506.13, 605.59 y 597.85. Con esta información calculamos un valor promedio de 565.9 y
+una desviación estándar de 45.7. Debido a que esta información es insuficiente para
+133
+| ~| Capítulo 4 Simulación de variables aleatorias
+demostrar la normalidad de los datos, el cálculo del intervalo de confianza con un
+nivel de aceptación de 95% (nivel de rechazo 5%) se realiza mediante el teorema de
+Tchebycheff:
+IC = X +
+IC = 565.9-
+45.7
+565.9+
+45.7
+7(5X005) ' 7(5X0.05)
+IC = [474.49 , 657.33]$/día
+4.4 Selección de lenguajes de simulación
+En un principio, los programas de simulación se elaboraban mediante algún lenguaje de
+propósito general, como ASSEMBLER, FORTRAN, ALGOL o LP/1. A partir de la década
+de 1960 hacen su aparición los lenguajes específicos para simulación que permiten a
+analistas y programadores desarrollar modelos de una forma más rápida, gracias a módulos estandarizados. En aquella época surgieron lenguajes como GPSS, GASP, SIMSCRIPT,
+SLAM, SIMAN y SSED. En la última década del siglo pasado la aparición de las interfaces
+gráficas revolucionaron el campo de las aplicaciones en esta área, y ocasionaron el nacimiento de los simuladores, con los cuales se ha facilitado enormemente la programación
+de los modelos.
+En el terreno práctico, es importante utilizar la aplicación que mejor se adecúe al tipo
+de sistema a simular, ya que de la selección del lenguaje o simulador dependerá el tiempo de desarrollo del modelo de simulación. Las opciones van desde las hojas de cálculo,
+lenguajes de tipo general (como Visual Basic, C++o FORTRAN), lenguajes específicos de
+simulación (como GPSS, SLAM, SIMAN, SIMSCRIPT, GAS y SSED), hasta simuladores específicamente desarrollados para diferentes objetivos (como SIMPROCESS, ProModel,
+Witness, Taylor II, Crystal Ball, Delmia).
+En la actualidad la selección del lenguaje o simulador depende de los siguientes
+factores:
+(1) Los mercados primarios a los que atenderá la simulación, así como las aplicaciones típicas en que se le utilizará, por ejemplo: administración estratégica,
+logística, telecomunicaciones, manufactura, sistemas militares, sistemas de
+salud, manejo de materiales, análisis de riesgo, simulación continua o discreta, etcétera.
+(2) Los requerimientos de equipo, como plataforma o sistema operativo, memoria
+RAM y utilización de disco duro.
+(3) La capacidad de construcción y programación del modelo a través de iconos o
+mediante procesos de tipo "arrastrar y colocar" (drag and drop), así como acceso
+a programación estándar. A este respecto también es importante considerar el
+134
+4.5 Caso de estudio 1
+tiempo y la velocidad en la detección de errores, así como la posibilidad de reuti-
+lizar partes de código, objetos o plantillas (templates).
+(4) La inclusión de herramientas complementarias para la realización de pruebas de
+bondad de ajuste en forma automática, el análisis de las variables de respuesta,
+la posibilidad de crear diseño de experimentos, y la optimización del sistema
+simulado.
+(5) La animación del sistema, considerando aspectos como velocidad, uso de diferentes vistas, facilidad de exportación, compatibilidad con otras aplicaciones, y
+la posibilidad de poder prescindir del uso de la animación.
+(6) El costo y el tipo de licencia otorgada, así como el soporte técnico y la facilidad
+de entrenamiento y uso de manuales y ayudas en línea.
+(7) Otras consideraciones, como la capacidad de em paquetam iento de los modelos,
+la distribución a otros usuarios, y la capacidad que tenga la compañía para actualizar su producto.
+Algunas aplicaciones en el área de simulación disponibles actualmente en el mercado son:
+aGPSS Analytica 4.4 Arena Simulation
+Software
+Bluesss Simulation
+System
+Capacity Planning
+Simulator
+CSIM 20 Enrmgmsuite Enterprise Dynamics
+ExtendSim Flexsim GoldSim LABAMS
+MAST MedModel
+Optimization Suite
+Micro Saint Sharp Oracle Crystal Ball
+Suite
+Patient Flow
+Simulator
+Portfolio Simulator Process Simulator Project Simulator
+ProModel
+Optimization Suite
+SAIL SAS Simulation Studio ServiceModel
+Optimization Suite
+Simead Pro Simio SIMPROCESS SIMSCRIPTIII
+SimTrack SIMUL8 SLIM Vanguard Business
+Analytics
+4.5 Caso de estudio 1
+La compañía PELICRE se dedica a la fabricación de shampoo para el crecimiento de
+cabello. La empresa cuenta con 2 líneas de producción donde se llenan, tapan y etiquetan los frascos.
+El índice de producción anual es de cinco millones de frascos en la línea 1 y tres millones de frascos en la línea 2.
+135
+| ~| Capítulo 4 Simulación de variables aleatorias
+La empresa ha padecido un largo historial de dificultades en cuanto a la colocación
+de las tapas. Cuando ocurre una de estas fallas se debe detener la línea hasta que se corrige el imperfecto. Se ha descubierto que la distribución del tiempo entre fallas es el
+siguiente:
+Tabla 4.9 T ie m p o entre fallas d e la lín e a d e pro d u cció n 1 (a ñ o s/fa lla ).
+0.002603 Q039543 0.007795 0.002774 0.019015
+0.007731 0.020012 0.000224 0.001501 0.001067
+0.001784 0.006437 0.011479 0.050093 0.000667
+0.006141 0.015217 0.001125 0.003704 0.003504
+0.002996 0.011127 0.002341 0.005903 0.005369
+0.0022 0.000258 0.009986 0.012724 0.014449
+0.002533 a 0 13669 0.005693 0.013389 0.013057
+0.014287 0.009593 0.019847 0.003017 0.006602
+0.027379 0.01309 0.01223 0.002126 0.008752
+0.010181 Q 015025 0.007304 0.01711 0.049539
+Tabla 4.10 T ie m p o entre fallas d e la lín e a d e pro d u cció n 2 (a ñ o s/fa lla ).
+0.004286 0.004294 0.005361 0008621 000891
+0.008475 0.006741 0.003123 0008298 0011369
+0.00732 Q008715 0.005589 0012689 0006035
+0.009587 0.008716 0.003464 0.00747 0006335
+0.008301 0.009675 0.005695 0.009542 0007926
+0.006663 0.008711 0.008972 0.007954 0012864
+0.008863 0.008215 0004428 0.008506 0007099
+0.007903 0.009177 0007846 0.006076 0008713
+0.009643 0.007276 0011721 0.009558 0008087
+0.00954 0.006018 0007876 0.009368 0008413
+El tiempo de reparación sigue una distribución exponencial con una media de
+(0.001/n) años, donde n denota el número de trabajadores en el equipo de reparaciones.
+Cada vez que ocurre una falla se destruyen cierta cantidad de frascos, lo que equivale a
+un costo de $ 7.0 cada uno. Cada frasco se vende a $ 8.0.
+Un muestreo sobre el número de frascos que se destruyen cuando ocurre una falla
+arroja la siguiente información.
+136
+4.6 Caso de estudio 2 |~1
+Tabla 4.11 Frascos rotos/falla.
+8 10 12 10 9
+10 17 10 11 14
+13 10 7 8 8
+8 10 10 13 8
+7 7 7 7 10
+14 12 10 12 11
+11 15 7 8 12
+6 8 15 14 9
+10 7 12 19 8
+6 10 4 4 11
+El costo anual por trabajador es de $50,000/año.
+a) La empresa desea determinar el tamaño óptimo del equipo de reparaciones, esto
+es, el número de trabajadores que deben estar asignados para la reparación de
+las líneas de producción con la finalidad de obtener la mayor utilidad posible.
+b) La solución obtenida en el inciso (a) seguirá siendo óptima si se cumple cuál
+de las siguientes opciones:
+1. El tiempo promedio entre fallas de la línea 1 disminuye en un 80%
+2. El tiempo promedio entre fallas de la línea 1 aumenta en un 100%
+3. El tiempo promedio entre fallas de la línea 2 disminuye en un 70%
+4. El tiempo promedio entre fallas de la línea 2 aumenta en un 80%
+5. El número de botellas rotas por falla aumenta en un 200%
+4.6 Caso de estudio 2
+La empresa DRE produce piezas electrónicas y las ensambla en una línea semiautomática.
+Una de las piezas es producida en lotes de tam año N = 10000 unidades por semana. Al
+final de cada semana, se inspecciona una muestra aleatoria de n = 25 unidades para
+determinar si la producción de la semana cumple con los estándares de calidad. Si
+como resultado de la inspección, el número de piezas defectuosas obtenidas "d " es
+menor o igual a un valor de rechazo “cn, el lote será aceptado y enviado a la línea de
+ensamble y por cada pieza defectuosa que entre a la línea de ensamble, ocurrirá un falla
+que detendrá la línea de producción y ocasionará un costo de $ 25/falla. Por otro lado, si
+el número de piezas defectuosas “d " es mayor que el valor de rechazo "c", el lote será
+rechazado y enviado a desperdicio, en este caso, para que la línea de ensamble no se
+detenga, el lote deberá ser repuesto con un lote libre de defectos comprado a un proveedor a un costo de $30,000. El costo de producción de cada pieza es $ 2. Las unidades
+inspeccionadas se destruyen y el costo de mano de obra y equipo usado en la inspección
+es $ 0.5. Por lo tanto, el costo total de las piezas inspeccionadas es de $ 2.50.
+137
+| ~| Capítulo 4 Simulación de variables aleatorias
+La siguiente tabla muestra datos históricos de la fracción de piezas defectuosas en
+100 lotes.
+0.068 0.012 0.145 0.027 0.034 0.146 0.007 0.041 0.100 0.003
+0.003 0.081 0.061 0.093 0.012 0.024 0.005 0.011 0.022 0.069
+0.076 0.025 0.032 0.057 0.123 0.046 0.129 0.139 0.002 0.013
+0.158 0.012 0.016 0.072 0.040 0.029 0.036 0.008 0.013 0.069
+0.025 0.001 0.014 0.006 0.021 0.016 0.054 0.036 0.007 0.001
+0.005 0.072 0.018 0.106 0.078 0.049 0.007 0.012 0.026 0.115
+0.055 0.130 0.075 0.029 0.043 0.038 0.006 0.068 0.061 0.008
+0.033 0.109 0.036 0.011 0.006 0.055 0.002 0.061 0.047 0.011
+0.004 0.120 0.044 0.001 0.047 0.027 0.213 0.012 0.007 0.001
+0.098 0.063 0.050 0.016 0.018 0.036 0.090 0.006 0.118 0.040
+a) Desarrolle un modelo de simulación en una hoja de cálculo para el valor óptimo
+de determinar el valor de rechazo "c"p ara este plan de muestreo simple, que
+asegure el m ínim o costo.
+b) Si la fracción de piezas defectuosas de los lotes fuera tres veces más grande que
+los datos históricos, ¿cambiaría el valor de " c "l
+4.7 Problemas
+1. En un restaurante de comida rápida se venden hamburguesas a $6 cada una, con un
+costo de producción por unidad de $3.5. Después de un estudio se encontró que la
+demanda por hora en este local se distribuye de acuerdo con la siguiente función de
+probabilidad:
+Demanda 0 1 2 3 4 5 6
+Probabilidades 0.10 0.15 0.25 0.20 0.15 0.08 0.07
+Simule la utilidad promedio por hora que se obtendría en 100 horas de trabajo.
+Realice 5 corridas y construya la gráfica de estabilización de la utilidad promedio para
+cada corrida, incluyendo su respectivo intervalo de confianza a 95%. ¿Considera que
+las conclusiones obtenidas son estadísticamente válidas? ¿Por qué? ¿Cuál es la diferencia de concluir mediante los intervalos de confianza de cada réplica y emplear el
+intervalo de confianza global para las 5 réplicas?
+2. Después de realizar una simulación de 5 réplicas se obtuvieron los siguientes valores
+en estado estable para el nivel de ingresos promedio mensual de una compañía:
+1236,1324,1289, 1302 y 1265. Determine el intervalo de confianza para establecer el
+verdadero valor del nivel de ingresos promedio mensual de la compañía.
+138
+4.7 Problemas f 1
+3. Un modelo simula el número de botellas rotas por año en una línea de producción.
+Los resultados de 6 años de esta variable son: 11540, 10870, 12520,13750, 10550 y
+9850. No se tiene la certeza que el resultado de esta variable siga una distribución
+Normal.
+a) Calcule la exactitud actual del modelo con un nivel de aceptación del 95%.
+b) Determine el número de años que es necesario simular para obtener una exactitud en el resultado de ±300 botellas rotas con un nivel de aceptación del 90%.
+4. Una simulación predice el precio por barril de petróleo a nivel mundial para finales
+de 2015 en función de ciertos parámetros macroeconómicos que tienen variabilidad.
+Se realizaron 5 réplicas de 1 año cada una y el precio al final en cada una de las 5
+réplicas fue: 125.50,132.75, 120.80, 138.20 y 127.50 dólares por barril. Suponga normalidad en esta variable para lo siguiente:
+a) Determinar la exactitud lograda con este número de réplicas y con un nivel de
+aceptación del 95%.
+b) Calcular el número de réplicas que se deben realizar para lograr una exactitud de
+±0.35 con un nivel de aceptación de 90%.
+5. Se desea conocer el número de productos a simular en un modelo de llenado de
+botes de m erm elada para lograr una exactitud del volumen promedio de llenado
+de ±10 mililitros con un nivel de aceptación de 95%. Se realizaron observaciones del
+volumen (en mi) de 10 botes obteniendo los siguientes resultados: 556, 557, 572,
+561, 559, 558, 552, 558, 560 y 558.
+6. El tiempo de reparación de un avión se comporta normalmente con media de 5 días
+y desviación estándar de 1 día. ¿Cuántas reparaciones se tendrían que realizar para
+que el resultado promedio del tiempo tuviera una exactitud d e ±0.2 días con un nivel
+de aceptación de 95%?
+7. Determine el número de cajas de cereal que es necesario simular en un proceso de
+lle n ad o jja ra que la exactitud del peso promedio de las cajas no difiera en más
+de ±0.33(7 con un nivel de aceptación de 98%, considere que la máquina de llenado
+introduce hojuelas en cada caja con una distribución de weibull.
+8. A un operario le llegan ciertas piezas para que las inspeccione; la revisión se desarrolla de acuerdo con la distribución de tiem po t=3r¡¿. Si el operario recibe un lote
+de 10 piezas, simule cuánto tiempo tardará en revisar el lote. Utilice los siguientes
+números aleatorios: 0.6251, 0.5948, 0.6674, 0.2807, 0.9359, 0.1655, 0.1189, 0.7857,
+0.4783, 0.9987.
+Simule ahora 100 lotes mediante una hoja de cálculo y el generador de números
+pseudoaleatorios MINSTD y determine el tiempo de promedio de revisión por lote.
+9. Se tiene un proceso de fabricación de refrigeradores. La demanda diaria de este producto está distribuida de manera normal. La demanda promedio es de 80 refrigeradores por día, con una desviación estándar de 10 refrigeradores diarios. Se desea
+139
+| ~| Capítulo 4 Simulación de variables aleatorias
+saber cuál es la mejor política de producción, considere 60, 70, 80, 90 y 100 refrigeradores por día. El costo por faltante es de $8/refrigerador por día, y el costo de tener
+un refrigerador en el inventario es de $5/refrigerador por día.
+a) Se le pide realizar 5 corridas de 100 días para cada política.
+b) Obtenga el costo promedio por día de cada política, y un intervalo de confianza
+para ese promedio diario.
+c) Determine, con base en sus resultados, cuál de las políticas seleccionadas es la
+que debe implementar la empresa.
+10. Un cilindro con diámetro x , será insertado en un agujero con diámetro xr Si x, sigue
+una distribución normal con media de 1.5 cm y varianza de 0.0016, y x2
+, una distribución 2-Erlang y una media de 2.5 cm, simule en una hoja de cálculo la inserción de
+500 cilindros y determine mediante el estimador la probabilidad de que haya interferencia (es decir, que cilindro pequeño no entre en el agujero).
+11. Una barra de longitud x1 será unida mediante soldadura a otra de longitud x2. Si x }
+sigue una distribución normal con media de 30 cm y varianza d e 0.81, y x2, una distribución Erlang con k= 10 y una media de 14.5 cm, simule la soldadura de 300 barras,
+tome en cuenta que las especificaciones de diseño son de 45 ± 5 cm . y determine el
+estimador de la probabilidad de que una barra esté fuera de especificaciones.
+También calcule los coeficientes de capacidad Cp y Cpk de este proceso. ¿Considera
+que está bajo control?
+12. Un proceso consta de 2 etapas: la primera tiene una duración de f, minutos y la
+segunda dura t2 minutos, f,sigue una distribución normal con media de 30 min y
+varianza de 10 min, y t^ una distribución 3-Erlang y una media de 20 min, el tiempo
+máximo de producción permitido de este proceso es de 55 min, simule en una hoja
+de cálculo la producción de 1000 piezas y estime la probabilidad de que una pieza
+consuma más tiempo del permitido.
+13. Un tirador de flecha se encuentra entrenan do para las próximas olimpiadas. El blanco
+a que le dispara consiste en un cuadrado de 10cm x 1 0 cm . Un equipo de investigadores midió el comportamiento histórico de su pulso, y llegaron a la conclusión de
+que la desviación de cada disparo respecto del centro es normal(<7 = 3) cm en el eje
+"y
+"yuniform e(-12, +12) en el eje "x". Simule en una hoja de cálculo 500 disparos (por
+réplica) del tirador y calcule:
+a) La probabilidad de dar en el blanco simulando sólo una réplica.
+b) El intervalo de confianza a un nivel de 90% de la distancia entre el punto donde
+pegó el disparo y el centro del blanco, usando 10 réplicas.
+14. En el cierre de la novena entrada del 7o juego del Clásico de Otoño en el Yankee
+Stadium, Kevin Brown, lanzador de los Padres de San Diego, se enfrenta a Chili Davis,
+bateador del equipo contrario. Los Padres de San Diego mantienen una m ínim a
+ventaja de 1 a 0. Con casa llena, 2 outs y 1 bola en la cuenta del bateador, Davis
+recibe la señal de esperar. El árbitro ha estado manteniendo una zona de strike de
+140
+4.7 Problemas f 1
+40 cm x 40 cm. Kevin Brown lanza la pelota respecto del centro de la zona de strike
+con una desviación normal(cr = 10) cm en el eje "y", y uniform e(-30; +30) en el eje "x".
+Simule, en una hoja de cálculo, hasta que el bateador quede eliminado, y calcule lo
+siguiente:
+a) El porcentaje de strikes al simular sólo una réplica.
+b) El intervalo de confianza a un nivel de 95% de la distancia entre el punto por
+donde pasó el lanzamiento y el centro de la zona de strike, use 100 réplicas.
+Nota:C o n 3 strikes (strike = lanzamiento en la zona de 40 x4 0 ) acumulados, el bateador pierde; con 4 bolas (bola = lanzamiento fuera de la zona) el bateador gana.
+15. La llegada de clientes a un banco con 2 cajeras y una fila tiene una distribución de
+Poisson con media de 40 personas/hr. En una hoja de cálculo simule este proceso
+durante 8 hrs y determine el tiempo promedio en el sistema, tome en cuenta que el
+proceso de servicio es exponencial con media 4.4 minutos/cliente.
+16. La llegada de clientes a un banco con 1 cajera y una fila tiene una distribución de
+Poisson con media de 15 personas/hr. El 40% de los clientes hacen 1 transacción, el 30%,
+2 transacciones, el 20%, 3 transacciones y 10% el restante, 4 transacciones. El proceso
+de servicio es exponencial con media 2.2 minutos/transacción. Simule en una hoja de
+cálculo este proceso durante 8 hrs y replique durante 300 días para determinar el
+tiempo promedio en la fila.
+17. En una fábrica las piezas pasan por un proceso de inspección donde un operario las
+revisa, tardan 6 ± 2 minutos por pieza. El porcentaje de rechazos que se tiene es de
+15%, y las piezas defectuosas son eliminadas. Suponga que el inspector siempre tiene piezas disponibles para revisar, simule este sistema durante 100 piezas.
+a) Realice 5 corridas y determine, por medio de un intervalo de confianza, el valor
+promedio de piezas defectuosas que se generarán en el sistema.
+b) ¿Considera que los resultados obtenidos de la simulación son confiables? ¿Por
+qué?
+18. Un centro de maquinado recibe diversas piezas para ser procesadas. Cada una se
+trabaja bajo los siguientes tiempos: el 30% tarda 2 minutos con distribución exponencial, el 35% tarda 3 ± 1 m in; el 20% tarda 4 minutos de manera constante, el
+15% se distribuye de acuerdo con una distribución normal con media de 5 m in, y
+con una desviación estándar de 1 m in. Por otra parte, el 5% del total de las piezas
+maquinadas son retiradas como producto no conforme, y enviadas al área de
+reproceso.
+a) Simule el sistema hasta obtener 100 piezas buenas.
+b) Realice 5 replicas y calcule un intervalo de confianza para el tiempo necesario
+para completar las 100 piezas.
+c) ¿Considera que los resultados obtenidos en el inciso c tienen validez? En caso de
+que no los considere válidos, ¿qué sugiere para mejorar sus conclusiones?
+141
+n Capítulo 4 Simulación de variables aleatorias
+19. Un camión de reparto tarda 30 ± 10 minutos en ser cargado, 20 ± 5 minutos en ser
+descargado, y 40 minutos con distribución exponencial en trasladarse, ya sea de su
+base al lugar de entrega, o del lugar de entrega a su base.
+a) Simule el sistema por 10 horas y realice 5 réplicas.
+b) Calcule un intervalo de confianza para el número de viajes que se pueden hacer
+en un día.
+c) Sólo hay espacio para cargar un camión a la vez. Si la empresa necesita realizar al
+menos 10 entregas por día, ¿qué recomendaciones daría para lograrlo? Justifique
+su respuesta y establezca sus supuestos.
+20. Una estación de gasolina que cuenta con una sola bomba recibe 10 clientes por hora
+con distribución exponencial. Estos clientes son atendidos por el operador de la
+bomba que les da el servicio y les cobra. El tiempo de servicio se distribuye exponencialmente con media de 4 minutos por cliente.
+a) Determine el número promedio de clientes en el sistema.
+b) Determine el porcentaje del tiempo que el operador está ocupado.
+c) Determine el tiempo promedio de permanencia en la fila.
+21. En un proceso de control de calidad se pasan cajas de manera constante, con el fin
+de inspeccionar al azar cierto número de productos de una caja seleccionada también arbitrariamente. La probabilidad de seleccionar una caja para inspección es de
+30%; de las cajas que se revisan, en el 50% de los casos se inspecciona sólo un producto, en el 30%, 2 productos, y en el 20% restante, 3 productos. Se sabe que la
+probabilidad de que una caja contenga uno o más productos defectuosos es de 2%,
+y que la probabilidad (en porcentaje) de que este producto sea encontrado durante
+la inspección es de 10*número de productos inspeccionados.
+a) Simule 100 cajas que pasan por el proceso de control de calidad.
+b) Determine el número de cajas que contendrán productos defectuosos.
+c) Determine cuántas cajas con productos defectuosos no fueron detectadas. Si el
+costo de una caja con productos defectuosos que sale al mercado es de $20/caja,
+determine el valor total en el que se incurriría.
+22. Una empresa tiene asignado un camión para el transporte de sacos de harina. El
+camión realiza 10 viajes diarios y en cada viaje transporta toda la cantidad de sacos
+que su capacidad le permita. La capacidad del camión es de 1 tonelada y el peso de
+los sacos sigue una distribución de probabilidad de weibull con parámetro de forma
+2, parámetro de escala 40 kg y parámetro de localización 210 kg. Después de
+simular 2 meses, determine el número promedio de sacos transportados por día y su
+desviación estándar.
+23. Un granjero tiene una gallina que pone huevos a una razón Poisson con media de 2
+huevos/día. El 20% de los huevos se rompen, del 30% de ellos nacen pollos y el resto
+permanecen como huevos. De los pollos el 20% muere y el 80% sobreviven. Simule
+este sistema durante 300 días y determine el ingreso promedio del granjero si cada
+huevo lo vende en $2 y cada pollo en $30.
+142
+4.7 Problemas f 1
+24. El dueño de la única funeraria de un pequeño pueblo ha comprado un lote de 500
+ataúdes con una longitud de 1.70 metros. La población de este pueblo tiene una
+estatura normal con una media de 1.65 y desviación estándar de 0.05 metros. El costo
+de cada ataúd es de $3,000 y calcula vender cada uno en $8,000. Al morir, el difunto es
+llevado a la funeraria para los preparativos correspondientes y en algunas ocasiones será necesario hacer arreglos adicionales para que quepa en el ataúd; como
+doblarle las rodillas, el cuello, o ambos, hacer un orificio en la base o en la tapa
+del ataúd, alargar el ataúd o simplemente llevarlo con las piernas colgando.
+Independientemente de la solución que más agrade a los deudos, el dueñoofrece un
+descuento de 5% sobre el precio regular. Simule este proceso hasta que se agoten
+las existencias de ataúdes y determine:
+a) La cantidad de difuntos que obtendrán un descuento.
+b) La utilidad promedio que obtendrá la funeraria por este concepto.
+25. Una tienda vende tres tipos de refrigeradores. El 25% de los clientes compra refrigeradores económicos a un precio de $8,000/refrigerador, el 45% compra refrigeradores estándar a un precio de $ 16,000/refrigerador y el resto compra refrigeradores de
+última generación a un precio de $30,000/refrigerador. Simule la venta de 1000 refrigeradores y determine: el promedio, la desviación estándar, el error estándar, la cur-
+tosis y el coeficiente de asimetría del ingreso por día de la tienda.
+26. Una empresa fabricante de agua desea abrir una nueva sucursal. El clima existente es
+muy variable, vea la siguiente tabla:
+Clima Caluroso Templado Frío Helado
+Probabilidad 0.50 0.25 0.15 0.10
+La venta de agua se comporta diferente para cada clima de acuerdo con las siguientes distribuciones de probabilidad:
+Caluroso
+Ventas (It/día) 50 100 200 300
+Probabilidad 0.10 0.30 0.40 0.20
+Templado
+Ventas (It/día) 40 50 100 200
+Probabilidad 0.10 0.20 0.40 0.30
+Frío
+Ventas (It/día) 10 20 50 100
+Probabilidad 0.05 0.70 0.20 0.05
+143
+n Capítulo 4 Simulación de variables aleatorias
+Helado
+Ventas (It/día) 0 5 10 20
+Probabilidad 0.10 0.20 0.60 0.10
+Si la venta por litro es de $50 y los costos de producción son de $1,000/día, simule y
+determine los siguientes estadísticos para la variable utilidad diaria:
+a) Promedio, mediana, moda, valor mínimo y valor máximo.
+b) Desviación estándar, error estándar y rango.
+c) Curtosis y coeficiente de asimetría.
+d) Cuartil 25% y 75% e intervalos de confianza del 90 y 95%.
+e) Histograma y distribución de probabilidad.
+f ) La probabilidad de que la utilidad sea mayor a 0.
+27. Una empresa ha decidido lanzar a la venta por única ocasión, 1000 lavadoras de un
+modelo especial. La cantidad de lavadoras a fabricar serán de 1000 + x donde x es
+la cantidad de lavadoras que se mantendrán en inventario para reponer aquellas que
+se descompongan antes de la fecha límite de garantía. La vida de una lavadora
+sigue una función de densidad 3-Erlang con media de 3 años. La garantía indica que se
+repondrá cualquier lavadora que se descomponga antes de 1 año. Esta garantía no
+será válida para las lavadoras de repuesto. Simule el comportamiento de cada una de
+las 1000 lavadoras y encuentre el valor de x.
+28. La venta diaria de un determinado producto se distribuye de acuerdo a la tabla de
+probabilidades mostrada. El costo de mantener inventario es de $5/pieza, mientras
+que el costo del faltante es de $10/pieza. Se desea evaluar los niveles de producción
+de 90, 94, 98 y 100. Determine cuál es el nivel de producción que m inim iza los
+costos de operación, utilice 3 réplicas de 100 días cada una.
+Demanda 88 90 92 94 96 98 100 102
+probabilidad 0.05 0.2 0.1 0.15 0.2 0.15 0.1 0.05
+29. Una estación de reproceso recibe piezas con problemas de calidad. En esta estación
+se revisan 4 puntos de calidad. La probabilidad de encontrar un defecto (d) es de 0.4
+para cada uno de estos puntos de inspección. Las piezas que tengan d > 3 defectos
+son desechadas como desperdicio. Las que si se pueden rescatar, son reprocesadas en
+un tiempo exponencial con media de 1 + 2d minutos y regresadas a la línea de fabricación. Use 5 corridas de 100 piezas que si se puedan regresar a la línea, determine:
+a) El costo del desperdicio si cada pieza cuesta $ 13.
+b) El tiempo para completar 100 piezas reprocesadas.
+30. A un cajero automático llegan clientes con un tiempo entre llegadas con distribución
+3-Erlang con media de 6 minutos, cada cliente retira entre $1,000 y $5,000 en múltiplos
+de $500 con distribución uniforme discreta. El cajero solo tiene disponible $450,000.
+144
+4.7 Problemas f 1
+a) ¿Cuánto tiempo tardará el cajero para que deje de permitir al cliente retirar todo el
+dinero que deseaba?
+b) ¿Cuántos clientes sí pudieron retirar todo el dinero que deseaban?
+c) Si este cajero es reabastecido de dinero cada 24 horas, ¿Qué recomendación le
+haría al Banco?
+31. Cada 20 minutos llegan piezas a una estación de reproceso. El número de defectos
+que una pieza puede tener como m áxim o es 3. Se sabe que estos defectos siguen
+una distribución Binomial con media 2.4. El tiempo para realizar las reparaciones
+correspondientes se distribuye exponencial con A = 0.2 piezas por minuto por cada
+defecto que tenga la pieza. Determine, ¿cuánto tiempo tomará procesar 200 piezas?
+Use 5 réplicas.
+32. Don Cleto vende afuera de un estadio de béisbol dos tipos de productos: agua de
+limón y emparedados de queso. Don Cleto prepara en casa 15 litros de agua y 5
+emparedados. El costo de producción por litro es de $2.00 y el precio de venta es de
+$10.00. El costo de producción por emparedado es de $3.50 y el precio de venta es
+$50. La demanda diaria de agua sigue una distribución de probabilidad cuya función
+de densidad es:
+f ( x ) = ^ ( x - S ) para 5 ¿ x ¿ 2 0
+y la demanda de las emparedados sigue una distribución de probabilidad geométrica con media de 5 tortas/día.
+Cualquier producto sobrante al final se debe tirar y no tiene valor de recuperación ni es posible venderlo al día siguiente. Simule el comportamiento de este sistema durante un año y calcule:
+a) La utilidad promedio por día que obtiene Don Cleto.
+b) La probabilidad de no vender todos los emparedados.
+c) La probabilidad de no vender toda el agua.
+33. Un vendedor produce 2 hectolitros de cerveza al inicio de cada juego del equipo de
+fútbol de la ciudad de Morelia. El costo de fabricación es de $100/hectolitro, y el precio de venta es de $ 1100/hectolitro. El producto que no logre venderse tiene un valor
+de rescate de $30/hectolitro. La demanda sabatina de este producto depende del
+resultado del juego del equipo local (ganar, empatar o perder) y para cada caso existe una función de densidad de acuerdo a los datos de la siguiente tabla.
+Equipo local
+Demanda:
+(hectolitros/juego)
+Gana Triangular (a = 1.5, b = 4, c = 2)
+Pierde Weibull con parámetros de localización = 0.5, escala = 1.5, forma = 3
+Empata f(f)= t-1 1<f<1+\ 2
+145
+n Capítulo 4 Simulación de variables aleatorias
+La probabilidad de que el equipo local obtenga cada uno de los resultados depende
+del resultado del juego anterior, de acuerdo a la siguiente matriz de probabilidades
+de transición (obtenida a partir de los resultados de la temporada actual) que se
+muestra en esta tabla.
+Resultado probable en el juego /+ 1
+Gana Empata Pierde
+Resultado
+en el juego #
+Gana 0.2 0.1 0.7
+Empata 0.4 0.3 0.3
+Pierde 0.5 0.4 0.1
+Simule el comportamiento de este sistema durante 100 partidos. Considere que el
+último resultado de este equipo fue un triunfo y determine:
+a) La utilidad promedio por juego.
+b) La probabilidad de tener faltante.
+34. Fuerzas rebeldes han decidido bombardear el palacio de un dictador. Para lograrlo,
+lanzarán las bombas en ataques convencionales consistentes sobre el objetivo. El
+área del palacio puede representarse con el polígono de la siguiente figura:
+Cuando un bombardero llega al objetivo, lanza una carga de 1 bomba y aunque el
+bombardero siempre lanza hacia el centro del objetivo (0,0), factores como experiencia, peso de la bomba, velocidad del bombardero, clima, visibilidad, velocidad del aire
+y fricción, etcétera, desvían las bombas hacia el Norte o Sur y hacia el Este o el Oeste.
+146
+4.7 Problemas f 1
+Se ha demostrado en estudios previos, en otros ataques, que la posición donde
+cae la bomba en el eje Norte-Sur sigue una función de densidad que depende principalmente de la experiencia del piloto de acuerdo a:
+Experiencia del piloto Función de densidad
+Veterano Weibull (y = -500, /3= 700, a = 3) metros
+Novato
+f{x)- 1 (x+500) 500< x <500 metros
+500000
+Y que la posición donde cae la bomba en el eje Este-Oeste también es dependiente de la experiencia del piloto pero con las siguientes funciones de densidad:
+Experiencia del piloto Función de densidad
+Veterano Triangular [a= -600, b =800, c =0) metros
+Novato Uniforme (a = -600, b = 600) metros
+Dentro de la fuerza de ataque rebelde, el 65% de los pilotos son novatos y el 35%
+veteranos.
+Las fuerzas leales al dictador poseen baterías antiaéreas que permiten eliminar a
+los bombarderos antes que lleguen al palacio. La probabilidad de que un bombardero sea eliminado antes de llegar al palacio es de 20%.
+Desarrolle un modelo de simulación MonteCarlo donde se simule el ataque de
+1000 bombarderos y determine:
+a) La distancia en línea recta entre el centro de palacio y la posición donde pegó la
+bomba.
+b) La probabilidad de que un bombardero logre pegarle al objetivo contabilizando
+aquellos eliminados antes de llegar al palacio.
+c) ¿Quiénes son más precisos, los novatos o los veteranos?
+d) ¿Consideraría apuntar hacia otra coordenada que no fuera el centro del palacio
+con el objetivo de maximizar la probabilidad de éxito? En caso afirmativo ¿Cuál
+sería esa coordenada? ¿Sería diferente para cada tipo de piloto?
+35. En un sistema de producción, una máquina tiene un índice de producción de 1000
+piezas/día (día = 2 4 horas). En ciertos días la máquina se descompone, la probabilidad de que la máquina se descomponga cualquier día es 0.80. El departamento de
+mantenimiento ha desarrollado un sistema de clasificación de fallas de acuerdo a su
+impacto y son: fallas leves, moderadas, graves y fatales. En la tabla siguiente se presenta un resumen de los resultados históricos de estas fallas.
+Registros históricos del número de días en que ha ocurrido cada
+tipo de falla
+Tipo de falla Leve Moderada Grave Fatal Total de días
+Días 10 15 25 35 85
+147
+n Capítulo 4 Simulación de variables aleatorias
+De manera adicional se han hecho pruebas sobre el tiempo de reparación de la
+máquina, el cual depende del tipo de falla de acuerdo a los datos presentados en esta
+tabla.
+Tipo de falla
+Tiempo de reparación
+[horas]
+Leve 4~Erlang(media = 4)
+Moderada Normal (/x = 3.5, a = 1.1)
+Grave f[t)=t-6 6<f <6+v'2
+Fatal Exponencial con parámetro A= 02
+Durante el tiempo de reparación, la máquina no fabrica y su índice de producción
+disminuye proporcionalmente según la duración de la reparación. Si el precio de
+venta del producto es de $1 OO/pieza, y el costo de reparación es de $11/hora, determine:
+a) El índice de producción diaria y su promedio después de 300 días.
+b) La utilidad diaria y su promedio después de 300 días.
+36. En un proceso de fabricación de televisores, se desea saber el número de televisores
+a producir, considere como opciones 60, 70, 80, 90 y 100 televisores por día. En la
+siguiente tabla se muestran los datos históricos de la demanda por día.
+99 94 80 73 86 95 90 70 92 83
+89 93 62 94 86 62 77 72 63 88
+96 99 98 77 96 74 86 81 94 81
+70 98 78 86 74 94 95 77 79 89
+65 94 88 72 71 70 76 95 92 96
+93 72 97 75 97 72 76 69 61 69
+99 83 83 61 64 95 80 70 79 65
+80 85 72 68 83 78 84 64 72 67
+94 100 78 93 66 99 97 74 93 95
+70 93 64 86 72 80 83 65 66 96
+95 84 88 68 65 70 88 90 85 92
+81 68 92 64 84 69 73 71 98 66
+68 74 93 94 86 69 82 71 79 100
+84 65 99 100 61 78 73 80 72 100
+100 98 82 60 93 75 84 75 76 71
+94 74 84 72 71 71 85 69 88 97
+93 63 91 89 89 99 93 62 99 77
+69 82 66 91 73 88 61 63 67 76
+100 93 82 72 75 92 87 74 60 93
+77 60 84 64 83 75 68 64 97 78
+148
+4.7 Problemas f 1
+El costo por faltante es de $40/televisor por día, el costo de tener un televisor en el
+inventario es de $20/televisor por día. Existe una probabilidad de 3% de que un televisor esté defectuoso debido al mal manejo de producto y al proceso mismo, por lo
+que antes de salir de la fábrica, un inspector de calidad lo rechaza y este televisor no
+puede ser reprocesado, lo que provoca una pérdida directa de $90 por televisor. Por
+otro lado, el cliente realiza un proceso de inspección aleatoria para determinar si
+recibió televisores que se dañaron en el traslado de la planta a su tienda, el número
+de televisores que inspeccionan varía a diario. A continuación se muestran los recopilados del número de productos inspeccionados todos los días por el cliente.
+4 2 1 1 1 2 2 0 2 1
+2 2 0 2 1 0 1 0 0 2
+3 3 3 1 3 1 1 1 2 1
+0 3 1 1 1 2 2 1 1 2
+0 2 2 1 0 0 1 2 2 3
+2 1 3 1 3 1 1 0 0 0
+4 1 1 0 0 2 1 0 1 0
+1 1 1 0 1 1 1 0 1 0
+2 4 1 2 0 3 3 1 2 2
+0 2 0 1 1 1 1 0 0 2
+De este proceso de inspección el número de televisores defectuosos que encuentra
+el cliente se distribuye de acuerdo a una distribución Binomial con una probabilidad
+de encontrar un televisor defectuoso de 5%. El fabricante paga el costo de un televisor defectuoso, el cual es de $120 por televisor.
+a) Obtenga el costo promedio por día de cada política y un intervalo de confianza
+para este promedio diario.
+b) Con base en sus resultados determine cual de las políticas seleccionadas es la que
+debe implantar la empresa.
+149
+
