@@ -61,8 +61,8 @@ Ideas que definen la arquitectura:
 | `sim/politicas.py` | Fábricas de políticas de pedido (inyectables al motor). | `order_up_to(CA)`, `traza(pedidos)`, `objetivo_ruidoso(uniformes, pmf_objetivos)`, `empirica(uniformes, pmf)`, `construir_pmf(cantidades)`, `muestrear_pmf(u, pmf)` | `collections` |
 | `sim/nivel_objetivo.py` | Calcula el CA canónico del Modelo A por fórmula. | `nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None, semilla=None) -> int`, `momentos_diarios(semilla)` | `demanda`, `rng`, `config`, `statistics.NormalDist` |
 | `sim/comparacion.py` | Corre escenarios con CRN, resume con IC y compara apareado. | `correr_escenario(construir_politica, n_replicas, stock_inicial, h, p, K, capacidad=None, c_desc=0.0) -> (costos_tot, filas)`, `resumen(costos_tot, filas)`, `diferencia_apareada(costos_a, costos_b)` | `modelo`, `rng`, `costos`, `calendario`, `experimento._t`, `config` |
-| `sim/escenarios.py` | Orquesta el estudio comparativo completo (CA + 3 escenarios) para CLI y reporte; caracteriza el objetivo implícito real. | `correr_estudio(n_replicas=50, capacidad=None, c_desc=None, h=None, p=None, K=None, ca=None) -> dict` (incluye clave `defacto`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
-| `sim/validacion.py` | Valida el modelo contra la realidad (demanda agregada y trayectoria de stock). | `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30, capacidad=None)` | `modelo`, `rng`, `politicas`, `calendario`, `config` |
+| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual, **sin descarte** por defecto) para CLI y reporte; caracteriza el objetivo implícito real. | `correr_estudio(n_replicas=50, capacidad=None, c_desc=None, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `actual`, `modelo_a`, `dif`, `defacto`, `freezer`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `capacidad`, `n_replicas`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
+| `sim/validacion.py` | Valida el modelo contra la realidad. **Validación principal: reconciliación semanal** (el stock cierra sin descarte). Demanda agregada y trayectoria de stock quedan como diagnóstico secundario. | `reconciliar_semanal(pedidos, ventas, umbral=80) -> dict` (leaks, n_consistentes, anomalías), `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30, capacidad=None)` | `modelo`, `rng`, `politicas`, `calendario`, `config`, `statistics` |
 | `sim/experimento.py` | Barrido de niveles S: piloto, dimensionamiento de N, barrido final, IC. | `correr_replicas(S, n, h, p, K, stock_inicial=None)`, `piloto_por_nivel(...)`, `calcular_n(...)`, `calcular_n_por_nivel(...)`, `barrido(...)`, `_t(gl, confianza)` | `modelo`, `rng`, `costos`, `calendario`, `config` |
 | `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; costos según capacidad × costo de descarte. | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_descarte(capacidades, costos_descarte, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
 | `sim/reporte.py` | Genera reporte HTML autocontenido con figuras embebidas (base64). | `generar_html(ruta="results/reporte.html", n_replicas=50) -> ruta` | `escenarios`, `validacion`, `sensibilidad`, `matplotlib`, `config` |
@@ -114,17 +114,17 @@ devuelve un callable con la firma uniforme `politica(I, idx) -> Q`:
 - **`order_up_to(CA)`** — Modelo A (Pedido Variable, Momento Fijo): `máx(0, CA − I)`.
 - **`traza(pedidos)`** — situación actual *trace-driven*: reemite el pedido real
   histórico `pedidos[idx]` (el más fiel; valida la dinámica observada).
-- **`objetivo_ruidoso(uniformes, pmf_objetivos)`** — **escenario principal del
-  actual**: order-up-to *ruidoso*. Cada semana sortea un nivel objetivo de la PMF
-  empírica de los objetivos reales (`stock + pedido`) y pide la diferencia
-  `máx(0, objetivo − I)`. Modela la situación actual estocástica respetando que la
-  sucursal de-facto apunta a un nivel (~380) con variabilidad e incluye los picos de
-  fiestas (cola alta) que desbordan el freezer. Permite réplicas independientes e IC.
-  Reemplazó a `empirica` como escenario `empirica`/actual en `correr_estudio`.
+- **`objetivo_ruidoso(uniformes, pmf_objetivos)`** — **escenario del actual** (clave
+  `actual` en `correr_estudio`): order-up-to *ruidoso*. Cada semana sortea un nivel
+  objetivo de la PMF empírica de los objetivos reales (`stock + pedido`) **excluyendo
+  los atípicos** (≤ `umbral_atipico`: picos de fiestas + el ajuste de inventario de
+  enero) y pide la diferencia `máx(0, objetivo − I)`. Modela la situación actual
+  estocástica respetando que la sucursal de-facto apunta a un nivel (~380) con
+  variabilidad. Permite réplicas independientes e IC.
 - **`empirica(uniformes, pmf)`** — variante *"stress"*: muestrea la **cantidad**
   pedida de la PMF empírica, independiente del stock a mano. Al ignorar la estructura
   order-up-to (no se ajusta al stock disponible) es más extrema; se conserva como
-  contraste, no como el escenario base.
+  contraste, no se usa en el caso base.
 
 Auxiliares: `construir_pmf(cantidades)` arma `[(valor, prob)]` ordenada;
 `muestrear_pmf(u, pmf)` aplica transformada inversa sobre la acumulada.
@@ -186,15 +186,23 @@ CA redondeado (entero).
   la diferencia es chica y el IC es **mucho más preciso** que comparar los dos IC
   marginales por separado. `significativa` = el IC de la diferencia no contiene 0.
 
-`sim/escenarios.py:correr_estudio` arma con esto los tres escenarios del estudio
-(`trace`, `empirica`, `modelo_a`), calcula el CA y devuelve el dict que consumen
-tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos muestren
-exactamente los mismos números. El escenario `empirica` (situación actual estocástica)
-se construye con **`objetivo_ruidoso(u, pmf_obj)`** (order-up-to ruidoso hacia el
-objetivo de-facto ~380), no con `empirica`. Antes de correr, `objetivo_defacto(pedidos)`
-caracteriza el objetivo implícito real (mediana/media/desvío con y sin atípicos,
-nº de atípicos, y correlación pedido-stock — ~−0,46 sin atípicos), y su salida queda
-en la clave **`defacto`** del dict (alimenta la PMF de objetivos y el reporte).
+`sim/escenarios.py:correr_estudio` arma con esto **dos escenarios apareados**:
+`actual` (situación de-facto ~380, construida con **`objetivo_ruidoso(u, pmf_obj)`**)
+y `modelo_a` (order-up-to al CA de fórmula). Por defecto corre **sin descarte**
+(`capacidad=None`): el caso base reencuadrado no modela desperdicio (el PO confirmó que
+no se tira producto). Calcula la `dif` apareada (`actual − modelo_a`) y devuelve el dict
+que consumen tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos
+muestren exactamente los mismos números. Claves del dict: **`actual`, `modelo_a`, `dif`,
+`defacto`, `freezer`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `capacidad`,
+`n_replicas`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`). Antes de correr,
+`objetivo_defacto(pedidos, umbral_atipico)` caracteriza el objetivo implícito real
+(mediana/media/desvío con y sin atípicos, nº de atípicos, y correlación pedido-stock —
+~−0,46 sin atípicos); su salida queda en la clave **`defacto`** y alimenta la PMF de
+objetivos (que excluye los atípicos > umbral) y el reporte.
+
+El descarte por capacidad de freezer pasó a ser **sensibilidad opcional** ("¿y si
+tiraran el excedente?"): se activa pasando `capacidad`/`c_desc` a `correr_estudio` o
+desde `sim/sensibilidad.py:sensibilidad_descarte`, pero **no es parte del caso base**.
 
 ---
 
@@ -225,20 +233,25 @@ que paga al central (`COSTO_UNITARIO = 800`) y al PVP (`PRECIO_VENTA = 1450`):
 `P_VENTA_PERDIDA = 1450 − 800 = 650` (margen perdido por quiebre), `H_ALMACEN = 0.66`
 $/emp·día, `K_PEDIDO = 3000` por pedido.
 
-El desperdicio del freezer limitado se modela con dos parámetros:
+**El caso base NO descarta.** El estudio se reencuadró a "sin descarte / validar +
+afinar": el PO confirmó que la sucursal no tira producto, y la reconciliación semanal
+(`validacion.reconciliar_semanal`) lo respalda (los pedidos siguen al consumo, leak
+≈ 0). El freezer limitado se trata como **lugares liberados** —cuánto espacio deja
+libre el Modelo A para sabores de alta rotación—, **no** como un costo de descarte.
+El almacenamiento `H_ALMACEN = 0.66` es capital inmovilizado.
 
-- **`FREEZER_CAPACIDAD = 764`** — al recibir un pedido, el stock por encima de la
-  capacidad **se descarta** (`modelo.simular_replica` con `capacidad`).
-- **`COSTO_DESCARTE = COSTO_UNITARIO = 800`** — el descarte vale el **costo de
-  transferencia completo**: son empanadas YA PAGADAS al central que se tiran **sin
-  rescate**, así que cada una cuesta lo que costó comprarla.
+El descarte por capacidad existe como **sensibilidad OPCIONAL** ("¿y si tiraran el
+excedente?"), con dos parámetros que **no actúan en el caso base**:
 
-No son verdades del problema sino **decisiones deliberadas** de modelado; por eso se
-**barren por sensibilidad** en `sim/sensibilidad.py:sensibilidad_descarte` (capacidad
-× costo_descarte; el barrido de `COSTO_UNITARIO` arrastra a `COSTO_DESCARTE`). Detalle
-importante: **el Modelo A (CA = 339) nunca descarta** — su order-up-to mantiene el
-stock bajo la capacidad, así que su costo es insensible a estos parámetros y sirve de
-control.
+- **`FREEZER_CAPACIDAD = 764`** — si se pasa `capacidad` a `modelo.simular_replica`,
+  el stock por encima se descarta. En el caso base `capacidad=None` (sin tope).
+- **`COSTO_DESCARTE = COSTO_UNITARIO = 800`** — el descarte valdría el **costo de
+  transferencia completo** (empanadas ya pagadas al central, tiradas sin rescate).
+
+Se **barren por sensibilidad** en `sim/sensibilidad.py:sensibilidad_descarte`
+(capacidad × costo_descarte). Detalle importante: **el Modelo A (CA = 339) nunca
+descarta** —su order-up-to mantiene el stock bajo la capacidad—, así que su costo es
+insensible a estos parámetros y sirve de control.
 
 ---
 
@@ -252,6 +265,8 @@ control.
 | Cambiar/agregar una **métrica o componente de costo** | `sim/costos.py` (y `EstadisticasReplica` en `sim/modelo.py` si requiere un acumulador nuevo) |
 | Cambiar la distribución de demanda o de demora | `sim/demanda.py` / `sim/modelo.py:_demora` (+ parámetros en `config.py`) |
 | Agregar un **nuevo escenario** al estudio | `sim/escenarios.py:correr_estudio` |
+| Cambiar la **validación principal** (reconciliación semanal sin descarte) o el umbral de anomalía | `sim/validacion.py:reconciliar_semanal` |
+| Activar el **descarte** (sensibilidad opcional "¿y si tiraran el excedente?") | pasar `capacidad`/`c_desc` a `correr_estudio`, o `sim/sensibilidad.py:sensibilidad_descarte` |
 | Agregar/cambiar una **figura o sección del reporte** | `sim/reporte.py` |
 | Cambiar cómo se dimensiona N o se barre S | `sim/experimento.py` |
 | Cambiar el cálculo del CA | `sim/nivel_objetivo.py` |
@@ -271,10 +286,10 @@ python3 preparar_datos.py
 Comandos del CLI (`run.py`):
 
 ```bash
-python3 run.py comparacion [--replicas N]   # situación actual (trace y empírica) vs Modelo A
+python3 run.py comparacion [--replicas N]   # Actual (de-facto ~380) vs Modelo A, sin descarte; informa lugares de freezer liberados
 python3 run.py reporte      [--replicas N]   # genera results/reporte.html
-python3 run.py validacion                    # demanda agregada y trayectoria de stock vs realidad
-python3 run.py sensibilidad                  # S óptimo por razón p/h; capacidad × costo de descarte
+python3 run.py validacion                    # reconciliación semanal (stock cierra sin descarte) + demanda agregada
+python3 run.py sensibilidad                  # S óptimo por razón p/h; capacidad × costo de descarte (sensibilidad opcional)
 python3 run.py experimento                   # piloto → dimensiona N → barrido S → S óptimo + costo_vs_S.png
 ```
 

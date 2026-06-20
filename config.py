@@ -27,12 +27,13 @@ H_ALMACEN = 0.66                            # $/emp·día ≈ i·c/365 (tasa man
 P_VENTA_PERDIDA = PRECIO_VENTA - COSTO_UNITARIO   # margen perdido por quiebre = 650
 K_PEDIDO = 3000.0                           # $ fijo por emitir/recibir un pedido
 
-# ── Capacidad de freezer y desperdicio ──────────────────────────────
-# Cuando llega un pedido y el stock supera la capacidad, el excedente se descarta:
-# son empanadas YA PAGADAS al central que se tiran (sin rescate) → c_desc = costo unitario.
-# DECISIONES DELIBERADAS, a evaluar por sensibilidad (capacidad y COSTO_UNITARIO).
-FREEZER_CAPACIDAD = 764       # empanadas; ≈ máximo stock real observado
-COSTO_DESCARTE = COSTO_UNITARIO   # $ por empanada descartada = lo que costó comprarla
+# ── Freezer y descarte ──────────────────────────────────────────────
+# El PO confirmó que NO hay desperdicio sistemático (la reconciliación semanal lo
+# respalda) → el caso base corre SIN descarte. Estos dos parámetros se usan solo en
+# la sensibilidad opcional "¿y si tiraran el excedente?". El freezer es limitado y
+# compite por espacio: el beneficio se reporta como "lugares liberados", no como descarte.
+FREEZER_CAPACIDAD = 764       # empanadas; ≈ máximo stock real observado (tamaño físico)
+COSTO_DESCARTE = COSTO_UNITARIO   # solo para la sensibilidad opcional de descarte
 
 # ── Situación actual / condiciones iniciales ────────────────────────
 STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real (367) en validación
