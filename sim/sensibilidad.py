@@ -1,6 +1,6 @@
 from sim.experimento import barrido
 from sim.comparacion import correr_escenario, resumen
-from sim.politicas import order_up_to, empirica, construir_pmf
+from sim.politicas import order_up_to, objetivo_ruidoso, construir_pmf
 from sim.nivel_objetivo import nivel_objetivo_canonico
 from sim.dataio import cargar_pedidos, cargar_stock_inicial
 import config
@@ -25,13 +25,13 @@ def sensibilidad_descarte(capacidades, costos_descarte, n_replicas=20):
     """
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
-    pmf = construir_pmf([q for _, q, _ in pedidos])
+    pmf_obj = construir_pmf([s + q for _, q, s in pedidos])   # objetivos (order-up-to ruidoso)
     CA = nivel_objetivo_canonico()
     h, p, K = config.H_ALMACEN, config.P_VENTA_PERDIDA, config.K_PEDIDO
     out = {}
     for cap in capacidades:
         for cd in costos_descarte:
-            emp = correr_escenario(lambda u: empirica(u, pmf), n_replicas, stock0,
+            emp = correr_escenario(lambda u: objetivo_ruidoso(u, pmf_obj), n_replicas, stock0,
                                    h, p, K, capacidad=cap, c_desc=cd)
             mod = correr_escenario(lambda u: order_up_to(CA), n_replicas, stock0,
                                    h, p, K, capacidad=cap, c_desc=cd)

@@ -16,18 +16,23 @@ DEMORA_MIN, DEMORA_MAX = 3, 4
 
 # ── Política de reposición (Modelo A: Pedido Variable, Momento Fijo) ─
 PERIODO_REVISION_DIAS = 7     # se pide una vez por semana (lunes)
-NIVEL_SERVICIO = 0.95         # para el CA canónico = μ_{T+L} + z·σ_{T+L}
+NIVEL_SERVICIO = 0.99         # CA = μ_{T+L} + z·σ_{T+L}; 99% porque p/h≈985 (óptimo alto)
 
-# ── Costos representativos (se barren por sensibilidad en p/h) ──────
-H_ALMACEN = 1.0               # $ por empanada por día en cámara
-P_VENTA_PERDIDA = 50.0        # $ por empanada no vendida (margen perdido)
-K_PEDIDO = 200.0              # $ fijo por orden
+# ── Costos (anclados al precio de venta; la sucursal es FRANQUICIA) ──
+# La sucursal NO fabrica: le compra la empanada terminada al proveedor central a
+# un precio de transferencia y la revende. Todo deriva de PRECIO_VENTA y COSTO_UNITARIO.
+PRECIO_VENTA = 1450.0                       # $ por empanada (PVP)
+COSTO_UNITARIO = 800.0                      # $ transferencia que paga al central (~55% PVP)
+H_ALMACEN = 0.66                            # $/emp·día ≈ i·c/365 (tasa mantenim. i≈0.30)
+P_VENTA_PERDIDA = PRECIO_VENTA - COSTO_UNITARIO   # margen perdido por quiebre = 650
+K_PEDIDO = 3000.0                           # $ fijo por emitir/recibir un pedido
 
 # ── Capacidad de freezer y desperdicio ──────────────────────────────
-# Cuando llega un pedido y el stock supera la capacidad, el excedente se
-# descarta (empanadas que se tiran). Es el costo de oportunidad del freezer.
+# Cuando llega un pedido y el stock supera la capacidad, el excedente se descarta:
+# son empanadas YA PAGADAS al central que se tiran (sin rescate) → c_desc = costo unitario.
+# DECISIONES DELIBERADAS, a evaluar por sensibilidad (capacidad y COSTO_UNITARIO).
 FREEZER_CAPACIDAD = 764       # empanadas; ≈ máximo stock real observado
-COSTO_DESCARTE = 30.0         # $ por empanada descartada (representativo; sensibilidad)
+COSTO_DESCARTE = COSTO_UNITARIO   # $ por empanada descartada = lo que costó comprarla
 
 # ── Situación actual / condiciones iniciales ────────────────────────
 STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real (367) en validación

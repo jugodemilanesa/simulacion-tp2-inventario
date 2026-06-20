@@ -1,5 +1,5 @@
 from sim.politicas import (order_up_to, traza, construir_pmf, muestrear_pmf,
-                           empirica)
+                           empirica, objetivo_ruidoso)
 
 
 def test_order_up_to_pide_la_diferencia():
@@ -32,3 +32,12 @@ def test_empirica_usa_uniformes_por_indice():
     pol = empirica([0.1, 0.9], pmf)
     assert pol(0, 0) == 30
     assert pol(0, 1) == 60
+
+
+def test_objetivo_ruidoso_pide_hasta_el_objetivo_sorteado():
+    # objetivos posibles {300, 400}; con u bajo sortea 300, con u alto 400
+    pmf_obj = [(300, 0.5), (400, 0.5)]
+    pol = objetivo_ruidoso([0.1, 0.9], pmf_obj)
+    assert pol(100, 0) == 200      # objetivo 300 − stock 100
+    assert pol(100, 1) == 300      # objetivo 400 − stock 100
+    assert pol(450, 1) == 0        # ya por encima del objetivo → no pide

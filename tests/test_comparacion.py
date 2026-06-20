@@ -1,27 +1,26 @@
 from sim.comparacion import correr_escenario, resumen, diferencia_apareada
 from sim.politicas import order_up_to
-from config import H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO
+
+# Costos fijos para los tests (independientes de config.py: testean el mecanismo,
+# no los valores del negocio, que cambian con el escenario de costos).
+H, P, K = 1.0, 50.0, 200.0
 
 
 def test_crn_misma_demanda_entre_escenarios():
-    a = correr_escenario(lambda u: order_up_to(260), 5, 367,
-                         H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO)
-    b = correr_escenario(lambda u: order_up_to(380), 5, 367,
-                         H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO)
+    a = correr_escenario(lambda u: order_up_to(260), 5, 367, H, P, K)
+    b = correr_escenario(lambda u: order_up_to(380), 5, 367, H, P, K)
     assert [f["demanda_total"] for f in a[1]] == [f["demanda_total"] for f in b[1]]
 
 
 def test_resumen_tiene_componentes():
-    costos, filas = correr_escenario(lambda u: order_up_to(300), 5, 367,
-                                     H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO)
+    costos, filas = correr_escenario(lambda u: order_up_to(300), 5, 367, H, P, K)
     r = resumen(costos, filas)
     assert {"costo_medio", "alm", "vp", "ped", "sobrante_max"} <= set(r)
 
 
 def test_diferencia_apareada_detecta_signo():
-    a = correr_escenario(lambda u: order_up_to(260), 10, 367,
-                         H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO)[0]
-    b = correr_escenario(lambda u: order_up_to(380), 10, 367,
-                         H_ALMACEN, P_VENTA_PERDIDA, K_PEDIDO)[0]
+    # con estos costos (p/h=50) el sobre-stock S=380 cuesta más que S=260
+    a = correr_escenario(lambda u: order_up_to(260), 10, 367, H, P, K)[0]
+    b = correr_escenario(lambda u: order_up_to(380), 10, 367, H, P, K)[0]
     d = diferencia_apareada(a, b)
     assert d["dif_media"] < 0 and d["significativa"]

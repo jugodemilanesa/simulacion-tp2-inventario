@@ -36,5 +36,19 @@ def muestrear_pmf(u, pmf):
 
 
 def empirica(uniformes, pmf):
-    """Situación actual estocástica: muestrea el pedido de la PMF empírica."""
+    """Situación actual estocástica (pedido independiente del stock): muestrea la
+    cantidad pedida de la PMF empírica. Variante "stress" (ignora la estructura)."""
     return lambda I, idx: muestrear_pmf(uniformes[idx], pmf) if idx < len(uniformes) else 0
+
+
+def objetivo_ruidoso(uniformes, pmf_objetivos):
+    """Situación actual estocástica como **order-up-to ruidoso**: cada semana
+    apunta a un nivel objetivo sorteado de la distribución empírica de objetivos
+    reales (stock + pedido), y pide la diferencia `máx(0, objetivo − I)`.
+
+    Refleja que la sucursal de-facto apunta a ~380 con variabilidad (mediana real
+    383, corr pedido-stock −0,46 sin atípicos) e incluye los picos de fiestas (la
+    cola alta de la distribución), que son los que desbordan el freezer y descartan.
+    """
+    return lambda I, idx: (max(0, muestrear_pmf(uniformes[idx], pmf_objetivos) - I)
+                           if idx < len(uniformes) else 0)
