@@ -29,14 +29,14 @@
 
 **Parte II — Estudio de simulación: las 10 etapas (TP2)**
 1. Definición del sistema bajo estudio (la operación real es un *order-up-to* de facto hacia ≈ 380)
-2. Modelo conceptual (bucle diario y capacidad de freezer)
+2. Modelo conceptual (bucle diario del inventario)
 3. Recolección y análisis de datos (ventas, pedidos y demoras)
 4. Modelo preliminar (implementación en Python)
 5. Verificación del modelo
 6. Validación del modelo (demanda agregada y reconciliación semanal del balance de stock)
 7. Modelo final (parámetros congelados)
 8. Determinación de los escenarios (situación actual vs. Modelo A canónico)
-9. Análisis de sensibilidad (razón `p/h`, costo de transferencia y descarte hipotético)
+9. Análisis de sensibilidad (curva costo vs. nivel objetivo y costo de transferencia)
 10. Documentación, conclusiones y recomendaciones
 
 ---
@@ -53,21 +53,19 @@ teléfono y PedidosYa.
 
 La sucursal recibe las empanadas ya preparadas, enviadas en cajas de 6 unidades desde
 CABA, con una demora de **al menos 3 días**. Los pedidos de stock se hacen **una vez por
-semana y de forma manual** por la gerente. Las empanadas se conservan congeladas en dos
-freezers de **espacio limitado**.
+semana y de forma manual** por la gerente, que estima "a ojo" cuánto venderá hasta la
+próxima reposición.
 
-Se identifican dos problemas de stock:
+El problema se concentra en la **Caprese**, un sabor de **baja rotación**: como el pedido
+semanal se decide de forma manual e inconsistente, hay semanas en que el stock se queda
+corto y la sucursal **pierde ventas por rotura de stock**, y otras en que sobra producto.
+Esa variabilidad de criterio — no un nivel de stock groseramente mal elegido — es la fuente
+del costo.
 
-- Sabores de **alta rotación** (Jamón y Queso, Carne a Cuchillo) que **quiebran** antes
-  de los 7 días.
-- Sabores de **baja rotación** (**Caprese**, Puerro y Hongos, Roquefort con Jamón) que
-  **sobran** cuando llega el pedido siguiente.
-
-Mantener exceso de un sabor de baja rotación genera un **costo de oportunidad**: ese
-espacio de freezer no puede usarse para los sabores más vendidos.
-
-**Problema.** El espacio de freezer es limitado y, aun así, la Caprese sobra cada
-semana. El local necesita estimar con precisión cuánto venderá y cuánto conviene tener.
+**Problema.** La sucursal repone Caprese "a ojo" de forma inconsistente. Esa falta de un
+criterio fijo genera **roturas de stock (ventas perdidas)** que se podrían evitar con un
+**modelo de inventario** que estabilice cuánto tener. El local necesita estimar con
+precisión cuánto venderá y formalizar cuánto conviene reponer.
 
 **Carácter de la sucursal: es una FRANQUICIA.** La sucursal **no fabrica** las empanadas:
 las **compra a la Central** a un precio de transferencia y las **revende**. Esto fija toda la
@@ -98,7 +96,6 @@ turno noche), porque difieren significativamente.
   recepción del stock de la Central.
 - **Entidades:** la orden de reposición (lote). *(El "pedido del cliente" del TP1 se
   simplificó a "empanadas vendidas por día".)*
-- **Recurso:** los freezers (limitan el stock máximo).
 - **Atributos de la orden:** fecha de pedido, fecha de ingreso, cantidad ingresada.
 
 ## 3. Variable de estudio
@@ -214,8 +211,9 @@ x = loc + β · (u/(1−u))^(1/c)
 ## Etapa 1 — Definición del sistema bajo estudio
 
 El sistema bajo estudio es la **reposición y venta de empanadas de Caprese**, un sabor de
-**baja rotación** cuyo excedente semanal inmoviliza freezer (costo de oportunidad: el
-freezer es limitado y compite por espacio con los sabores de alta rotación).
+**baja rotación** que la sucursal repone "a ojo" cada semana. La reposición manual e
+inconsistente produce **roturas de stock (ventas perdidas)** que un modelo de inventario
+permitiría evitar.
 
 **El cambio de objetivo.** El enunciado original del TP1 buscaba "encontrar el nivel de
 stock `S` que minimiza el costo total". Al revisar el avance, **la cátedra observó que la
@@ -250,10 +248,8 @@ que agrega algo de ruido de redondeo).
 
 **Lectura.** La operación actual es un ***order-up-to* de facto** hacia ≈ 380, con algo de
 ruido de redondeo y unos pocos atípicos puntuales. Es una práctica **razonable**; el valor de
-adoptar un modelo canónico es ganar **consistencia** (eliminar las roturas de stock que
-provoca su variabilidad y bajar el nivel medio para liberar freezer), no corregir un desvío
-grueso ni reducir desperdicio (la reconciliación semanal — Etapa 6 — confirma que **no hay
-descarte sistemático**).
+adoptar un modelo canónico es ganar **consistencia**: eliminar las roturas de stock que
+provoca su variabilidad de criterio, no corregir un desvío grueso del nivel.
 
 **Cómo se modela la situación actual.** Se modela como un ***order-up-to* de facto hacia ≈ 380**:
 se muestrea el objetivo implícito de su distribución real (media 374, desvío 59) y se pide
@@ -278,13 +274,13 @@ stock, que el local no realiza).
 **Frontera y variables del sistema:**
 
 - **Frontera:** el subsistema de stock de Caprese (entra mercadería de la Central, sale por
-  venta; el freezer impone un tope físico que compite por espacio con otros sabores).
+  venta).
 - **Entradas no controladas (aleatorias):** demanda diaria (Fisk) y demora del proveedor
   (Uniforme{3,4}).
 - **Decisión bajo estudio:** la **política de reposición** — operación actual vs. Modelo A.
 - **Variable de respuesta principal:** el **costo total** del horizonte, descompuesto en
   almacenamiento, venta perdida y pedido; complementado por el **nivel de servicio** (fill
-  rate) y el **uso de freezer** (stock medio y lugares liberados).
+  rate).
 
 ## Etapa 2 — Modelo conceptual
 
@@ -300,19 +296,13 @@ Simulación a **paso fijo** `Δt = 1 día`, **terminal**, horizonte de **245 dí
    facto); en el Modelo A se pide `máx(0, CA − stock)`. El lote llega en `t + demora`.
 5. **Acumulación.** Se suma el stock de fin de día (base del costo de almacenamiento).
 
-**No hay descarte sistemático en el caso base.** El Product Owner confirmó que la sucursal
-**no tira producto** de forma regular, y la reconciliación semanal del balance de stock lo
-respalda (Etapa 6: el stock cierra sin descarte en 29 de 33 semanas; el único faltante
-material proviene de un **ajuste de inventario de enero**, no de producto descartado). Por lo
-tanto el caso base **no contabiliza descarte**: el excedente de Caprese **inmoviliza freezer**
-(costo de oportunidad, capturado como almacenamiento y como lugares de freezer ocupados), pero
-no se pierde.
-
-La **capacidad de freezer** se conserva como **decisión deliberada del modelo** (no un dato
-duro): no actúa en el caso base — ni siquiera la operación actual la alcanza de forma
-sistemática — y se reserva para el **escenario hipotético de descarte** de la sensibilidad
-(Etapa 9: "¿y si tiraran el excedente?"), donde se valúa el descarte al costo de transferencia.
-El valor de referencia es `FREEZER_CAPACIDAD = 764` (≈ el máximo stock real observado al pedir).
+**El stock no se pierde: solo inmoviliza capital.** El producto que sobra de una semana
+queda disponible para la siguiente (no perece dentro del horizonte y no se descarta), de modo
+que el excedente de Caprese representa **capital inmovilizado** — capturado como costo de
+almacenamiento `h` —, no producto tirado. La reconciliación semanal del balance de stock lo
+respalda (Etapa 6: el stock cierra sin faltante en 29 de 33 semanas; el único faltante material
+proviene de un **ajuste de inventario de enero**, no de producto perdido). Por lo tanto el
+modelo **no contabiliza descarte**.
 
 Flujo completo de una réplica en `results/diagrama_replica.png`.
 
@@ -331,8 +321,7 @@ Flujo completo de una réplica en `results/diagrama_replica.png`.
 (parámetros de la Parte I §6.2), separando L–V de S–D.
 
 **Pedidos (34 semanas).** Media **188**, desvío **84**, **todos múltiplos de 30**. Stock al
-momento de pedir: media **239**, **máximo 764** (este máximo fija la capacidad de freezer de
-referencia del modelo). El **objetivo implícito** (`stock + pedido`) tiene **mediana 388**
+momento de pedir: media **239**, **máximo 764**. El **objetivo implícito** (`stock + pedido`) tiene **mediana 388**
 (todos) / **383** sin los 5 atípicos, **media 374** y **desvío 59**; la correlación
 pedido–stock es **+0,10** con todos los pedidos y **−0,46** sin atípicos (ver Etapa 1: es un
 *order-up-to* de facto hacia ≈ 380). Estos pedidos alimentan el escenario de la operación
@@ -345,12 +334,12 @@ documenta** (Parte I §5.2). Para la operación normal la demora es **Uniforme d
 
 **Prueba de consistencia de los datos (reconciliación del balance de stock).** A nivel
 **global**, el balance de masa muestra un gap (`inicial 367 + ingresos 6.390 − ventas 5.926`
-≠ stock final observado). Una primera lectura gruesa lo atribuyó a descarte; sin embargo, al
-**reconciliar semana a semana** (Etapa 6) el gap **no está distribuido en el tiempo** sino
-**concentrado en un ajuste de inventario puntual de enero**: en **29 de 33 semanas** el stock
-cierra sin faltante (`leak = stock + pedido − ventas − stock_siguiente ≈ 0`). En síntesis,
-los **pedidos siguen al consumo** (Σpedidos 6.390 ≈ Σventas 5.926) y **no hay descarte
-sistemático**. El detalle de esta reconciliación fina se desarrolla en la validación (Etapa 6).
+≠ stock final observado). Al **reconciliar semana a semana** (Etapa 6) el gap **no está
+distribuido en el tiempo** sino **concentrado en un ajuste de inventario puntual de enero**:
+en **29 de 33 semanas** el stock cierra sin faltante (`leak = stock + pedido − ventas −
+stock_siguiente ≈ 0`). En síntesis, los **pedidos siguen al consumo** (Σpedidos 6.390 ≈
+Σventas 5.926) y el balance de stock es consistente. El detalle de esta reconciliación fina se
+desarrolla en la validación (Etapa 6).
 
 ## Etapa 4 — Modelo preliminar (implementación)
 
@@ -364,8 +353,7 @@ Implementado en **Python 3 (solo biblioteca estándar)** por restricción del en
 - `sim/politicas.py` — políticas de reposición: *order-up-to de facto* (objetivo implícito
   muestreado, ≈ 380) y *Modelo A* (*order-up-to* canónico, `CA = 339`).
 - `sim/nivel_objetivo.py` — cálculo canónico del nivel `CA = μ_{T+L} + z·σ_{T+L}`.
-- `sim/modelo.py` — la réplica diaria (5 pasos; la capacidad/descarte solo se activa en la
-  sensibilidad hipotética de la Etapa 9).
+- `sim/modelo.py` — la réplica diaria (5 pasos del bucle de inventario).
 - `sim/costos.py` — costo total y métricas.
 - `sim/escenarios.py`, `sim/experimento.py`, `sim/comparacion.py`,
   `sim/sensibilidad.py`, `sim/validacion.py` — armado de escenarios, corrida de réplicas,
@@ -380,16 +368,14 @@ PVP = $1.450** y del **costo de transferencia `c = $800`** (≈ 55 % del PVP):
 | Precio de venta | PVP | **$1.450** | precio al público |
 | Costo de transferencia (compra al central) | `c` | **$800** | ≈ 55 % del PVP (confidencial → se barre en sensibilidad) |
 | Venta perdida | `p` | **$650** | **margen** dejado de ganar = PVP − c |
-| Almacenamiento | `h` | **$0,66** /emp·día | = `i·c/365` con tasa de costo de capital `i ≈ 0,30`; el freezer es limitado y compite por espacio → el beneficio se reporta también como **lugares de freezer liberados** |
+| Almacenamiento | `h` | **$0,66** /emp·día | = `i·c/365` con tasa de costo de capital `i ≈ 0,30`; es **capital inmovilizado** en stock (no costo de espacio) |
 | Costo de pedido | `K` | **$3.000** | costo administrativo/logístico de emitir la orden (≈ igual en ambos escenarios → no discrimina) |
 
 Como la materia prima **no toca la sucursal** (franquicia), su inventario es **solo producto
 terminado** y no hay costo de *setup* de producción. La razón **`p/h ≈ 985`** es muy alta
 (perder una venta cuesta casi mil veces más que guardar una empanada un día), lo que justifica
-un **nivel de servicio del 99 %** en el Modelo A. **El caso base no incluye costo de descarte**
-(no hay producto tirado de forma sistemática — ver Etapa 6); un costo de descarte hipotético
-(`= c = $800`, producto terminado ya pagado sin rescate) solo se introduce como **sensibilidad
-opcional** en la Etapa 9. **Reproducibilidad total:** todo deriva de `SEMILLA_BASE = 12345`.
+un **nivel de servicio del 99 %** en el Modelo A. **Reproducibilidad total:** todo deriva de
+`SEMILLA_BASE = 12345`.
 
 ## Etapa 5 — Verificación del modelo
 
@@ -400,8 +386,7 @@ coherencia:
 - **CRN correcto:** dos escenarios comparten exactamente la misma historia de demanda y
   demora por réplica → las diferencias de costo se deben a la **política**, no al ruido.
 - **Conservación de la masa:** en cada paso `venta = mín(D, I)` y `pérdida = D − venta`; el
-  caso base **no descarta** (el mecanismo de capacidad/descarte solo se activa en la
-  sensibilidad hipotética de la Etapa 9).
+  stock sobrante se traslada íntegro al día siguiente (no se descarta).
 - **Política Modelo A:** se verifica que el pedido es `máx(0, CA − stock)`.
 - **Política *order-up-to* de facto:** se verifica que muestrea el objetivo implícito ≈ 380
   y pide `máx(0, objetivo − stock)`.
@@ -423,24 +408,24 @@ niveles: **demanda agregada** y **reconciliación semanal del balance de stock**
 A 0,13 % de la realidad → la **demanda agregada queda validada**.
 
 **6.2 Reconciliación semanal del balance de stock.** Para verificar que los **pedidos siguen
-al consumo** (y descartar la hipótesis de descarte sistemático), se cierra el balance de masa
-**semana a semana** con los datos reales:
+al consumo** y que el balance de masa cierra (entradas = salidas + variación de stock), se
+cierra el balance **semana a semana** con los datos reales:
 
 ```
 leak = stock_al_pedir + pedido − ventas_de_la_semana − stock_al_pedir_siguiente
 ```
 
-Si la operación no tira producto, `leak ≈ 0` cada semana. El resultado:
+Si el balance cierra, `leak ≈ 0` cada semana. El resultado:
 
 - **En 29 de 33 semanas el stock cierra sin faltante** (`leak ≈ 0`; media **+24** empanadas,
   ruido de redondeo y de borde de semana).
-- Las **anomalías se concentran en enero** (un **ajuste de inventario** de inventario físico)
-  más **una en febrero**, no en producto descartado de forma regular.
+- Las **anomalías se concentran en enero** (un **ajuste de inventario** físico) más **una en
+  febrero**, puntuales y no sistemáticas.
 - A nivel global, **Σpedidos 6.390 ≈ Σventas 5.926** → los pedidos siguen al consumo.
 
-**Conclusión:** la reconciliación fina **descarta el descarte sistemático** (el gap global que
-una lectura gruesa atribuía a producto tirado es, en realidad, un ajuste contable puntual de
-enero). El caso base, sin descarte, queda validado.
+**Conclusión:** la reconciliación fina muestra que **el balance de stock cierra semana a
+semana** (el gap global se explica por un ajuste de inventario puntual de enero, no por una
+fuga sistemática). El modelo de inventario queda validado.
 
 **6.3 Demora.** Excluida la cola navideña de 5 días (Parte I §5.2), la demora real es
 prácticamente **Uniforme{3,4}** → validada para la operación normal.
@@ -455,46 +440,41 @@ Validado el modelo, se **congelan** los parámetros para comparar escenarios:
 - Demanda **Fisk** (L–V y S–D); demora **Uniforme{3,4}**.
 - **Venta perdida** `venta = mín(D, I)`; pedido los **lunes**; recepción en `t + demora`.
 - **Stock inicial** real al 15/08/2025 = **367**.
-- **Sin descarte en el caso base** (validado en Etapa 6: no hay producto tirado de forma
-  sistemática). La capacidad de freezer de referencia `FREEZER_CAPACIDAD = 764` se reserva
-  para la **sensibilidad hipotética** de descarte (Etapa 9).
+- **Sin descarte** (el stock sobrante se traslada al día siguiente; validado en Etapa 6).
 - **Modelo A canónico:** `CA = μ_{T+L} + z·σ_{T+L}` con `T = 7`, `L = 3,5` (demora
   esperada) y **nivel de servicio 99 %** (`z ≈ 2,33`, justificado por `p/h ≈ 985`) →
   **`CA = 339`**.
-- Costos `h = 0,66`, `p = 650`, `K = 3.000` (sin costo de descarte en el caso base); semilla
-  **12345** con **CRN** entre escenarios.
+- Costos `h = 0,66`, `p = 650`, `K = 3.000`; semilla **12345** con **CRN** entre escenarios.
 - **Intervalos de confianza al 95 %:** `media ± t·s/√n` con `t = T.INV(α/2, n−1)`,
   **idéntico al procedimiento de la planilla de la cátedra**.
 
 ## Etapa 8 — Determinación de los escenarios
 
-Se comparan **dos escenarios** con **CRN** y **50 réplicas** cada uno, **sin descarte**:
+Se comparan **dos escenarios** con **CRN** y **50 réplicas** cada uno:
 
 - **Actual (*order-up-to* de facto ≈ 380):** muestrea el objetivo implícito de su distribución
   real y pide `máx(0, objetivo − stock)`.
 - **Modelo A (`CA = 339`):** *order-up-to* canónico al 99 % de servicio.
 
-**Resultados (50 réplicas, IC 95 %, sin descarte):**
+**Resultados (50 réplicas, IC 95 %):**
 
-| Escenario | Costo total | ±IC | Almac. | Vta perdida | Pedido | Fill | Stock/día | Sobr. máx |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Actual (de-facto ≈ 380) | **174.229** | 9.064 | 35.057 | 37.232 | 101.940 | 0,990 | 217 | 347 |
-| **Modelo A (CA=339)** | **135.912** | 1.131 | 29.924 | **988** | 105.000 | **1,000** | **185** | **255** |
+| Escenario | Costo total | ±IC | Almac. | Vta perdida | Pedido | Fill |
+|---|---:|---:|---:|---:|---:|---:|
+| Actual (de-facto ≈ 380) | **174.229** | 9.064 | 35.057 | 37.232 | 101.940 | 0,990 |
+| **Modelo A (CA=339)** | **135.912** | 1.131 | 29.924 | **988** | 105.000 | **1,000** |
 
 **Diferencia apareada (Actual − Modelo A):**
 
 > **38.318 ± 8.933** (IC 95 %) → como el intervalo **no contiene el cero**, la diferencia es
 > **estadísticamente significativa** (≈ **22 %** de ahorro).
 
-El Modelo A cuesta **≈ 22 % menos** que la operación actual. El ahorro **no proviene de
-eliminar desperdicio** (no hay descarte sistemático: ver Etapa 6), sino de la **consistencia**:
-la operación actual, por su variabilidad, **pierde ventas a $650 de margen** (venta perdida
+El Modelo A cuesta **≈ 22 % menos** que la operación actual. El ahorro proviene **enteramente
+de la venta perdida evitada**, fruto de la **consistencia**: la operación actual, por la
+variabilidad de su criterio "a ojo", **pierde ventas a $650 de margen** (venta perdida
 **$37.232**), mientras que el Modelo A — con el mismo nivel implícito pero sin ruido — alcanza
-**fill rate 1,000** y baja la venta perdida a **$988**. El ahorro es **casi todo venta perdida
-evitada**. Además el Modelo A baja el **stock medio** de 217 a 185 empanadas/día y el sobrante
-máximo de 347 a 255, lo que **libera ≈ 32 lugares de freezer/día** (de ≈ 764), recurso que es
-limitado y compite con los sabores de alta rotación. El costo de pedido `K` es prácticamente
-igual en ambos escenarios (no discrimina).
+**fill rate 1,000** y baja la venta perdida a **$988**. El almacenamiento (capital inmovilizado)
+también baja levemente ($35.057 → $29.924). El costo de pedido `K` es prácticamente igual en
+ambos escenarios (no discrimina).
 
 ## Etapa 9 — Análisis de sensibilidad
 
@@ -520,33 +500,22 @@ hacia ≈ 340 y, sobre todo, ganar consistencia**, no corregir un nivel groseram
 La conclusión es robusta: el ordenamiento (Modelo A por debajo de la operación actual) y la
 ubicación del óptimo en ≈ 320–340 se mantienen en el rango de `c` explorado.
 
-**(c) Descarte hipotético (opcional, "¿y si tiraran el excedente?").** El caso base **no tiene
-descarte** (validado en Etapa 6). A modo de escenario hipotético, se activa el mecanismo de
-**capacidad × costo de descarte**: si la sucursal *tirara* el excedente por sobre la capacidad
-de freezer, valuado al costo de transferencia, el costo de la operación actual **se dispararía**
-mientras que el Modelo A — que nunca se acerca a la capacidad — quedaría **insensible**. Es una
-cota superior hipotética que **no forma parte del caso base** y solo ilustra el riesgo de
-acumular stock sin control.
-
 ## Etapa 10 — Documentación, conclusiones y recomendaciones
 
 **Conclusión principal.** La operación actual de reposición de Caprese es un ***order-up-to*
 de facto hacia ≈ 380** (objetivo implícito mediana 383 sin atípicos, correlación pedido–stock
-−0,46 al excluir unos pocos episodios puntuales). Es una práctica **razonable y sin
-desperdicio**: la reconciliación semanal del balance de stock **descartó el descarte
-sistemático** (en 29 de 33 semanas el stock cierra sin faltante; el único gap material es un
-**ajuste de inventario de enero**, no producto tirado), y los pedidos siguen al consumo
-(Σpedidos 6.390 ≈ Σventas 5.926). El aporte del **Modelo A canónico** (revisión periódica /
-*order-up-to* con `CA = 339`, nivel de servicio 99 %) no es corregir un desvío grueso sino la
-**consistencia**: cuesta **$135.912** frente a **$174.229** de la operación actual — un ahorro
-del **≈ 22 %** (diferencia apareada **$38.318 ± $8.933**, **estadísticamente significativa**).
-Ese ahorro proviene casi por completo de **eliminar las roturas de stock** que provoca la
-variabilidad de la operación actual (la venta perdida baja de **$37.232** a **$988** y el fill
-rate sube a **1,000**), más el **freezer liberado**: el stock medio baja de 217 a 185
-empanadas/día, lo que libera **≈ 32 lugares de freezer/día** (de ≈ 764), recurso limitado que
-compite con los sabores de alta rotación. La conclusión es **robusta** a la razón `p/h` y al
-costo de transferencia confidencial; la curva de costo confirma que el óptimo está en **≈
-320–340**, donde el `CA = 339` canónico acierta.
+−0,46 al excluir unos pocos episodios puntuales). Es una práctica **razonable**, con el balance
+de stock consistente: la reconciliación semanal cierra en 29 de 33 semanas (el único gap
+material es un **ajuste de inventario de enero**) y los pedidos siguen al consumo (Σpedidos
+6.390 ≈ Σventas 5.926). El aporte del **Modelo A canónico** (revisión periódica / *order-up-to*
+con `CA = 339`, nivel de servicio 99 %) no es corregir un desvío grueso sino la **consistencia**:
+cuesta **$135.912** frente a **$174.229** de la operación actual — un ahorro del **≈ 22 %**
+(diferencia apareada **$38.318 ± $8.933**, **estadísticamente significativa**). Ese ahorro
+proviene **enteramente de eliminar las roturas de stock** que provoca la variabilidad del
+criterio "a ojo" actual: la venta perdida baja de **$37.232** a **$988** y el fill rate sube a
+**1,000**. La conclusión es **robusta** a la razón `p/h` y al costo de transferencia
+confidencial; la curva de costo confirma que el óptimo está en **≈ 320–340**, donde el
+`CA = 339` canónico acierta.
 
 **Recomendaciones.**
 
@@ -555,19 +524,17 @@ costo de transferencia confidencial; la curva de costo confirma que el óptimo e
    directamente operable (la revisión semanal ya existe) y formaliza el nivel ≈ 380 de-facto en
    un objetivo consistente ≈ 340.
 2. **Capturar la consistencia:** el valor del modelo es **eliminar las roturas de stock** que
-   genera la variabilidad actual (ventas perdidas a $650 de margen) y **liberar ≈ 32 lugares de
-   freezer/día** para los sabores de alta rotación (Jamón y Queso, Carne a Cuchillo). No se
-   trata de reducir desperdicio: **no hay producto tirado**.
+   genera la variabilidad del criterio "a ojo" actual (ventas perdidas a $650 de margen). El
+   ahorro proviene enteramente de esa venta perdida evitada.
 3. **Recalibrar `CA` periódicamente** con la demanda y la demora observadas, y revisar `p/h`
    con datos contables reales (con `p/h ≈ 985` y servicio 99 %, `CA = 339`; la curva de costo
    sitúa el óptimo en ≈ 320–340).
 
 **Limitaciones y trabajo futuro.**
 
-- El estudio asume **sin descarte** en el caso base (respaldado por la reconciliación
-  semanal). Si en el futuro apareciera descarte por perecibilidad o por desborde de freezer,
-  el escenario hipotético de la Etapa 9 ("¿y si tiraran el excedente?") muestra que la ventaja
-  del Modelo A solo **crecería**.
+- El estudio asume **sin descarte** (el stock sobrante se traslada al día siguiente, respaldado
+  por la reconciliación semanal). Si en el futuro apareciera perecibilidad de producto, habría
+  que incorporar fechas de vencimiento por lote.
 - La validación es **agregada** (demanda 0,13 %) y por **reconciliación semanal**; incorporar
   fechas de vencimiento por lote permitiría modelar la perecibilidad explícitamente si llegara
   a observarse.

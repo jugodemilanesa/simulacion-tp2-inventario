@@ -52,19 +52,19 @@ Ideas que definen la arquitectura:
 
 | Módulo | Qué hace | Funciones / símbolos públicos clave | Depende de |
 |---|---|---|---|
-| `config.py` | Único lugar de parámetros: semilla, horizonte, ajustes Fisk, demora, costos (anclados al precio de venta; sucursal franquicia), capacidad de freezer, niveles a barrer. | Constantes: `SEMILLA_BASE`, `FECHA_INICIO`, `HORIZONTE_DIAS`, `DEMANDA_LV/SD`, `DEMORA_MIN/MAX`, `PERIODO_REVISION_DIAS`, `NIVEL_SERVICIO` (=0.99), `PRECIO_VENTA` (=1450), `COSTO_UNITARIO` (=800), `H_ALMACEN` (=0.66), `P_VENTA_PERDIDA` (=`PRECIO_VENTA−COSTO_UNITARIO`=650), `K_PEDIDO` (=3000), `FREEZER_CAPACIDAD`, `COSTO_DESCARTE` (=`COSTO_UNITARIO`=800), `S_NIVELES`, `PILOTO_REPLICAS`, `PRECISION_REL`, `CONFIANZA` | `datetime` |
+| `config.py` | Único lugar de parámetros: semilla, horizonte, ajustes Fisk, demora, costos (anclados al precio de venta; sucursal franquicia), niveles a barrer. | Constantes: `SEMILLA_BASE`, `FECHA_INICIO`, `HORIZONTE_DIAS`, `DEMANDA_LV/SD`, `DEMORA_MIN/MAX`, `PERIODO_REVISION_DIAS`, `NIVEL_SERVICIO` (=0.99), `PRECIO_VENTA` (=1450), `COSTO_UNITARIO` (=800), `H_ALMACEN` (=0.66), `P_VENTA_PERDIDA` (=`PRECIO_VENTA−COSTO_UNITARIO`=650), `K_PEDIDO` (=3000), `S_NIVELES`, `PILOTO_REPLICAS`, `PRECISION_REL`, `CONFIANZA` | `datetime` |
 | `sim/calendario.py` | Calendario del horizonte y predicados de día. | `es_finde(f)`, `es_lunes(f)`, `fechas_horizonte(inicio, n) -> [date]` | `datetime` |
 | `sim/rng.py` | Streams pseudoaleatorios independientes y reproducibles; uniforme abierto en (0,1). | `secuencias_replica(semilla, n_dias, n_pedidos) -> (us_demanda, us_demora)`, `secuencia_pedido(semilla, n_pedidos) -> us_pedido`, `_uniforme_abierto(rnd)` | `random` |
 | `sim/demanda.py` | Demanda diaria por transformada inversa de la Fisk (log-logística). | `fisk_inversa(u, c, beta, loc)`, `demanda_dia(u, es_finde) -> int` | `config` |
-| `sim/modelo.py` | **El motor.** Simula una réplica día a día; acumula estadísticas. | `simular_replica(S, fechas, us_demanda, us_demora, stock_inicial, politica_pedido=None, registro_stock=None, capacidad=None) -> EstadisticasReplica`; dataclass `EstadisticasReplica`; `_demora(u)` | `demanda`, `calendario`, `config` |
-| `sim/costos.py` | Convierte estadísticas de una réplica en costos y métricas. | `costos_replica(st, h, p, K, c_desc=0.0) -> {alm,vp,ped,desc,total}`, `metricas_replica(st) -> {fill_rate,pct_dias_sin_quiebre,sobrante_prom,sobrante_max}` | `statistics` |
+| `sim/modelo.py` | **El motor.** Simula una réplica día a día; acumula estadísticas. | `simular_replica(S, fechas, us_demanda, us_demora, stock_inicial, politica_pedido=None, registro_stock=None) -> EstadisticasReplica`; dataclass `EstadisticasReplica`; `_demora(u)` | `demanda`, `calendario`, `config` |
+| `sim/costos.py` | Convierte estadísticas de una réplica en costos y métricas. | `costos_replica(st, h, p, K) -> {alm,vp,ped,total}`, `metricas_replica(st) -> {fill_rate,pct_dias_sin_quiebre,sobrante_prom,sobrante_max}` | `statistics` |
 | `sim/politicas.py` | Fábricas de políticas de pedido (inyectables al motor). | `order_up_to(CA)`, `traza(pedidos)`, `objetivo_ruidoso(uniformes, pmf_objetivos)`, `empirica(uniformes, pmf)`, `construir_pmf(cantidades)`, `muestrear_pmf(u, pmf)` | `collections` |
 | `sim/nivel_objetivo.py` | Calcula el CA canónico del Modelo A por fórmula. | `nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None, semilla=None) -> int`, `momentos_diarios(semilla)` | `demanda`, `rng`, `config`, `statistics.NormalDist` |
-| `sim/comparacion.py` | Corre escenarios con CRN, resume con IC y compara apareado. | `correr_escenario(construir_politica, n_replicas, stock_inicial, h, p, K, capacidad=None, c_desc=0.0) -> (costos_tot, filas)`, `resumen(costos_tot, filas)`, `diferencia_apareada(costos_a, costos_b)` | `modelo`, `rng`, `costos`, `calendario`, `experimento._t`, `config` |
-| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual, **sin descarte** por defecto) para CLI y reporte; caracteriza el objetivo implícito real. | `correr_estudio(n_replicas=50, capacidad=None, c_desc=None, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `actual`, `modelo_a`, `dif`, `defacto`, `freezer`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `capacidad`, `n_replicas`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
-| `sim/validacion.py` | Valida el modelo contra la realidad. **Validación principal: reconciliación semanal** (el stock cierra sin descarte). Demanda agregada y trayectoria de stock quedan como diagnóstico secundario. | `reconciliar_semanal(pedidos, ventas, umbral=80) -> dict` (leaks, n_consistentes, anomalías), `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30, capacidad=None)` | `modelo`, `rng`, `politicas`, `calendario`, `config`, `statistics` |
+| `sim/comparacion.py` | Corre escenarios con CRN, resume con IC y compara apareado. | `correr_escenario(construir_politica, n_replicas, stock_inicial, h, p, K) -> (costos_tot, filas)`, `resumen(costos_tot, filas)`, `diferencia_apareada(costos_a, costos_b)` | `modelo`, `rng`, `costos`, `calendario`, `experimento._t`, `config` |
+| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual) para CLI y reporte; caracteriza el objetivo implícito real. | `correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `actual`, `modelo_a`, `dif`, `defacto`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `n_replicas`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
+| `sim/validacion.py` | Valida el modelo contra la realidad. **Validación principal: reconciliación semanal** (el stock cierra). Demanda agregada y trayectoria de stock quedan como diagnóstico secundario. | `reconciliar_semanal(pedidos, ventas, umbral=80) -> dict` (leaks, n_consistentes, anomalías), `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30)` | `modelo`, `rng`, `politicas`, `calendario`, `config`, `statistics` |
 | `sim/experimento.py` | Barrido de niveles S: piloto, dimensionamiento de N, barrido final, IC. | `correr_replicas(S, n, h, p, K, stock_inicial=None)`, `piloto_por_nivel(...)`, `calcular_n(...)`, `calcular_n_por_nivel(...)`, `barrido(...)`, `_t(gl, confianza)` | `modelo`, `rng`, `costos`, `calendario`, `config` |
-| `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; costos según capacidad × costo de descarte. | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_descarte(capacidades, costos_descarte, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
+| `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; brecha actual vs Modelo A según el costo unitario de transferencia. | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_costo_unitario(costos_unitarios, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
 | `sim/reporte.py` | Genera reporte HTML autocontenido con figuras embebidas (base64). | `generar_html(ruta="results/reporte.html", n_replicas=50) -> ruta` | `escenarios`, `validacion`, `sensibilidad`, `matplotlib`, `config` |
 | `sim/dataio.py` | Carga CSV de entrada y exporta el barrido. | `cargar_ventas`, `cargar_demoras`, `cargar_pedidos`, `cargar_stock_inicial`, `exportar_barrido(res, path)` | `csv`, `datetime` |
 | `preparar_datos.py` | Convierte los Excel de la sucursal a los CSV/TXT de entrada (parsea .xlsx con zipfile+ElementTree, solo stdlib). | `main()`, `leer_hoja`, `ventas_diarias`, `stock_inicial`, `demoras`, `pedidos_semanales` | `zipfile`, `xml`, `csv`, `datetime` |
@@ -84,8 +84,7 @@ Estado: `I` = stock a mano; `llegadas` = dict `{índice_día -> cantidad que lle
 
 1. **Recepción.** Si `t` está en `llegadas`: se registra primero `I` actual en
    `st.sobrantes` (lo viejo que sobró justo antes de reponer — costo de oportunidad
-   del freezer), se suma la cantidad que llega, y si `capacidad is not None` y se
-   supera, **el excedente se descarta**: `descartes_total += I - capacidad; I = capacidad`.
+   del inventario inmovilizado) y se suma la cantidad que llega.
 2. **Demanda.** `D = demanda_dia(us_demanda[t], es_finde(f))` — Fisk por transformada
    inversa, parámetros L–V o S–D según el día.
 3. **Venta perdida.** `V = mín(D, I); I -= V`. Lo no servido (`D - V`) se pierde, **no
@@ -101,8 +100,8 @@ pasó `registro_stock` (una lista), se le agrega el stock de fin de día — sir
 validar la trayectoria contra la realidad.
 
 `EstadisticasReplica` (dataclass) acumula: `demanda_total`, `perdidas_total`,
-`dias_inventario`, `sobrantes` (lista), `n_pedidos`, `dias_con_quiebre`, `n_dias`,
-`descartes_total`. La conversión a $ y métricas la hace después `sim/costos.py`.
+`dias_inventario`, `sobrantes` (lista), `n_pedidos`, `dias_con_quiebre`, `n_dias`.
+La conversión a $ y métricas la hace después `sim/costos.py`.
 
 ---
 
@@ -188,21 +187,15 @@ CA redondeado (entero).
 
 `sim/escenarios.py:correr_estudio` arma con esto **dos escenarios apareados**:
 `actual` (situación de-facto ~380, construida con **`objetivo_ruidoso(u, pmf_obj)`**)
-y `modelo_a` (order-up-to al CA de fórmula). Por defecto corre **sin descarte**
-(`capacidad=None`): el caso base reencuadrado no modela desperdicio (el PO confirmó que
-no se tira producto). Calcula la `dif` apareada (`actual − modelo_a`) y devuelve el dict
-que consumen tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos
-muestren exactamente los mismos números. Claves del dict: **`actual`, `modelo_a`, `dif`,
-`defacto`, `freezer`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `capacidad`,
-`n_replicas`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`). Antes de correr,
-`objetivo_defacto(pedidos, umbral_atipico)` caracteriza el objetivo implícito real
-(mediana/media/desvío con y sin atípicos, nº de atípicos, y correlación pedido-stock —
-~−0,46 sin atípicos); su salida queda en la clave **`defacto`** y alimenta la PMF de
-objetivos (que excluye los atípicos > umbral) y el reporte.
-
-El descarte por capacidad de freezer pasó a ser **sensibilidad opcional** ("¿y si
-tiraran el excedente?"): se activa pasando `capacidad`/`c_desc` a `correr_estudio` o
-desde `sim/sensibilidad.py:sensibilidad_descarte`, pero **no es parte del caso base**.
+y `modelo_a` (order-up-to al CA de fórmula). Calcula la `dif` apareada
+(`actual − modelo_a`) y devuelve el dict que consumen tanto el CLI (`cmd_comparacion`)
+como el reporte HTML — garantiza que ambos muestren exactamente los mismos números.
+Claves del dict: **`actual`, `modelo_a`, `dif`, `defacto`, `h`, `CA`, `pmf`, `pedidos`,
+`stock_inicial`, `n_replicas`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`).
+Antes de correr, `objetivo_defacto(pedidos, umbral_atipico)` caracteriza el objetivo
+implícito real (mediana/media/desvío con y sin atípicos, nº de atípicos, y correlación
+pedido-stock — ~−0,46 sin atípicos); su salida queda en la clave **`defacto`** y
+alimenta la PMF de objetivos (que excluye los atípicos > umbral) y el reporte.
 
 ---
 
@@ -233,25 +226,21 @@ que paga al central (`COSTO_UNITARIO = 800`) y al PVP (`PRECIO_VENTA = 1450`):
 `P_VENTA_PERDIDA = 1450 − 800 = 650` (margen perdido por quiebre), `H_ALMACEN = 0.66`
 $/emp·día, `K_PEDIDO = 3000` por pedido.
 
-**El caso base NO descarta.** El estudio se reencuadró a "sin descarte / validar +
-afinar": el PO confirmó que la sucursal no tira producto, y la reconciliación semanal
-(`validacion.reconciliar_semanal`) lo respalda (los pedidos siguen al consumo, leak
-≈ 0). El freezer limitado se trata como **lugares liberados** —cuánto espacio deja
-libre el Modelo A para sabores de alta rotación—, **no** como un costo de descarte.
-El almacenamiento `H_ALMACEN = 0.66` es capital inmovilizado.
+El almacenamiento `H_ALMACEN = 0.66` $/emp·día es **capital inmovilizado** (≈ `i·c/365`
+con tasa de mantenimiento `i ≈ 0.30`): cada empanada en stock es plata pagada al central
+que no rota. El estudio valida y afina: la reconciliación semanal
+(`validacion.reconciliar_semanal`) muestra que los pedidos siguen al consumo (leak ≈ 0).
 
-El descarte por capacidad existe como **sensibilidad OPCIONAL** ("¿y si tiraran el
-excedente?"), con dos parámetros que **no actúan en el caso base**:
+Dos parámetros quedan abiertos a **sensibilidad**:
 
-- **`FREEZER_CAPACIDAD = 764`** — si se pasa `capacidad` a `modelo.simular_replica`,
-  el stock por encima se descarta. En el caso base `capacidad=None` (sin tope).
-- **`COSTO_DESCARTE = COSTO_UNITARIO = 800`** — el descarte valdría el **costo de
-  transferencia completo** (empanadas ya pagadas al central, tiradas sin rescate).
-
-Se **barren por sensibilidad** en `sim/sensibilidad.py:sensibilidad_descarte`
-(capacidad × costo_descarte). Detalle importante: **el Modelo A (CA = 339) nunca
-descarta** —su order-up-to mantiene el stock bajo la capacidad—, así que su costo es
-insensible a estos parámetros y sirve de control.
+- **Costo unitario de transferencia (`COSTO_UNITARIO = 800`)** — es confidencial y
+  fija la venta perdida `P_VENTA_PERDIDA = PRECIO_VENTA − c`. Se barre en
+  `sim/sensibilidad.py:sensibilidad_costo_unitario`, que mide cómo cambia la brecha
+  actual vs Modelo A al mover `c`.
+- **Nivel de servicio (`NIVEL_SERVICIO = 0.99`)** — fija el `z` con que se calcula el
+  CA (`CA = μ_{T+L} + z·σ_{T+L}` → CA = 339). El 99% sale de que `p/h ≈ 985` empuja el
+  óptimo a un nivel alto. La robustez del nivel objetivo frente a la razón `p/h` se
+  explora con `sim/sensibilidad.py:optimo_por_ratio`.
 
 ---
 
@@ -259,14 +248,14 @@ insensible a estos parámetros y sirve de control.
 
 | Quiero… | Archivo |
 |---|---|
-| Cambiar un parámetro (semilla, horizonte, costos, capacidad, niveles S, nivel de servicio) | `config.py` |
+| Cambiar un parámetro (semilla, horizonte, costos, niveles S, nivel de servicio) | `config.py` |
 | Agregar una **nueva política de pedido** | `sim/politicas.py` (nueva fábrica `(I, idx)->Q`, p.ej. `objetivo_ruidoso`); inyectarla en `sim/escenarios.py` |
 | Cambiar cómo se **caracteriza el objetivo de-facto** del actual (mediana/desvío/corr) | `sim/escenarios.py:objetivo_defacto` (alimenta `objetivo_ruidoso` y la clave `defacto`) |
 | Cambiar/agregar una **métrica o componente de costo** | `sim/costos.py` (y `EstadisticasReplica` en `sim/modelo.py` si requiere un acumulador nuevo) |
 | Cambiar la distribución de demanda o de demora | `sim/demanda.py` / `sim/modelo.py:_demora` (+ parámetros en `config.py`) |
 | Agregar un **nuevo escenario** al estudio | `sim/escenarios.py:correr_estudio` |
-| Cambiar la **validación principal** (reconciliación semanal sin descarte) o el umbral de anomalía | `sim/validacion.py:reconciliar_semanal` |
-| Activar el **descarte** (sensibilidad opcional "¿y si tiraran el excedente?") | pasar `capacidad`/`c_desc` a `correr_estudio`, o `sim/sensibilidad.py:sensibilidad_descarte` |
+| Cambiar la **validación principal** (reconciliación semanal) o el umbral de anomalía | `sim/validacion.py:reconciliar_semanal` |
+| Cambiar la **sensibilidad** (S óptimo por p/h, o brecha vs costo unitario) | `sim/sensibilidad.py:optimo_por_ratio` / `sensibilidad_costo_unitario` |
 | Agregar/cambiar una **figura o sección del reporte** | `sim/reporte.py` |
 | Cambiar cómo se dimensiona N o se barre S | `sim/experimento.py` |
 | Cambiar el cálculo del CA | `sim/nivel_objetivo.py` |
@@ -286,10 +275,10 @@ python3 preparar_datos.py
 Comandos del CLI (`run.py`):
 
 ```bash
-python3 run.py comparacion [--replicas N]   # Actual (de-facto ~380) vs Modelo A, sin descarte; informa lugares de freezer liberados
+python3 run.py comparacion [--replicas N]   # Actual (de-facto ~380) vs Modelo A; diferencia apareada
 python3 run.py reporte      [--replicas N]   # genera results/reporte.html
-python3 run.py validacion                    # reconciliación semanal (stock cierra sin descarte) + demanda agregada
-python3 run.py sensibilidad                  # S óptimo por razón p/h; capacidad × costo de descarte (sensibilidad opcional)
+python3 run.py validacion                    # reconciliación semanal (stock cierra) + demanda agregada
+python3 run.py sensibilidad                  # S óptimo por razón p/h; brecha actual vs Modelo A según costo unitario
 python3 run.py experimento                   # piloto → dimensiona N → barrido S → S óptimo + costo_vs_S.png
 ```
 
