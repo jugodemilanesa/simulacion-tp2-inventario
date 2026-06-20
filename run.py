@@ -6,28 +6,26 @@ import matplotlib.pyplot as plt
 import config
 from sim.experimento import (barrido, piloto_por_nivel, calcular_n_por_nivel)
 from sim.dataio import exportar_barrido, cargar_ventas, cargar_stock_inicial, cargar_pedidos
-from sim.sensibilidad import optimo_por_ratio, sensibilidad_descarte
+from sim.sensibilidad import optimo_por_ratio, sensibilidad_costo_unitario
 
 
 def cmd_comparacion(args):
     """Compara la situación actual (order-up-to ~380, errático) contra el Modelo A."""
     from sim.escenarios import correr_estudio
     est = correr_estudio(n_replicas=args.replicas)
-    CA, h = est["CA"], est["h"]
-    print(f"CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA} | sin descarte "
-          f"(no hay desperdicio sistemático) | freezer={est['freezer']}")
-    fmt = "{:24}{:>10}{:>9}{:>10}{:>7}{:>9}"
-    print(fmt.format("escenario", "costo", "almac", "vtaPerd", "fill", "stk/día"))
+    CA = est["CA"]
+    print(f"CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA}")
+    fmt = "{:24}{:>10}{:>9}{:>10}{:>7}"
+    print(fmt.format("escenario", "costo", "almac", "vtaPerd", "fill"))
     for nm, k in [("Actual (de-facto ~380)", "actual"), (f"Modelo A (CA={CA})", "modelo_a")]:
         r = est[k]
         print(fmt.format(nm, f"{r['costo_medio']:.0f}", f"{r['alm']:.0f}",
-                         f"{r['vp']:.0f}", f"{r['fill']:.3f}", f"{r['alm']/h/245:.0f}"))
+                         f"{r['vp']:.0f}", f"{r['fill']:.3f}"))
     d = est["dif"]
-    a, m = est["actual"], est["modelo_a"]
+    a = est["actual"]
     print(f"\nDiferencia apareada (actual − Modelo A) = {d['dif_media']:.0f} ±{d['semi_ic']:.0f} "
           f"-> {'SIGNIFICATIVA' if d['significativa'] else 'no significativa'} "
-          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%)")
-    print(f"Libera ~{(a['alm']-m['alm'])/h/245:.0f} lugares de freezer/día.")
+          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%, sobre todo por venta perdida evitada)")
 
 
 def cmd_reporte(args):
@@ -43,7 +41,7 @@ def cmd_validacion(args):
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     print("Demanda agregada:", comparar_politica_actual(ventas, stock0))
     rec = reconciliar_semanal(pedidos, ventas)
-    print(f"\nReconciliación semanal (stock cierra sin descarte): "
+    print(f"\nReconciliación semanal (el stock cierra; pedidos siguen al consumo): "
           f"{rec['n_consistentes']}/{rec['n_semanas']} semanas con leak ≈ 0 "
           f"(media {rec['leak_medio']:+.0f}).")
     print("Anomalías (|leak|>80):", [(f.isoformat(), l) for f, l in rec["anomalias"]])
@@ -53,13 +51,13 @@ def cmd_validacion(args):
 def cmd_sensibilidad(args):
     print("S óptimo por razón p/h:",
           optimo_por_ratio([10, 50, 100], config.S_NIVELES, 15, config.H_ALMACEN))
-    cap, cd = config.FREEZER_CAPACIDAD, config.COSTO_DESCARTE
-    print("\nSensibilidad capacidad × costo_descarte (costo del actual empírico):")
-    sens = sensibilidad_descarte([int(cap * 0.75), cap, int(cap * 1.25)],
-                                 [cd * 0.5, cd, cd * 2], n_replicas=15)
-    for (c, d), v in sorted(sens.items()):
-        print(f"  cap={c:4} desc=${d:5.0f} -> actual={v['actual']:.0f} "
-              f"| ModeloA={v['modelo_a']:.0f}")
+    c = config.COSTO_UNITARIO
+    print(f"\nSensibilidad al costo unitario de transferencia c (PVP={config.PRECIO_VENTA:.0f}):")
+    sens = sensibilidad_costo_unitario([int(c * 0.75), c, int(c * 1.25)], n_replicas=15)
+    for cu, v in sorted(sens.items()):
+        ahorro = 100.0 * (v["actual"] - v["modelo_a"]) / v["actual"] if v["actual"] else 0
+        print(f"  c=${cu:4.0f} (p=${config.PRECIO_VENTA-cu:4.0f}) -> actual={v['actual']:.0f} "
+              f"| ModeloA={v['modelo_a']:.0f} | ahorro {ahorro:.0f}%")
 
 
 def cmd_experimento(args):

@@ -8,10 +8,10 @@ from sim.calendario import es_lunes
 
 
 def reconciliar_semanal(pedidos, ventas, umbral=80):
-    """Verifica que el stock real cierra semana a semana SIN descarte:
+    """Verifica que el stock real cierra semana a semana:
         leak = stock[i] + pedido[i] − ventas_semana[i] − stock[i+1]
-    Si el leak es ≈ 0 en casi todas las semanas, los pedidos siguen al consumo y
-    no hay desperdicio sistemático (confirmado por el PO). Devuelve los leaks, las
+    Si el leak es ≈ 0 en casi todas las semanas, los pedidos siguen al consumo y el
+    modelo de inventario es consistente con la realidad. Devuelve los leaks, las
     semanas consistentes y las anomalías (|leak| > umbral)."""
     vmap = dict(ventas)
 
@@ -53,13 +53,12 @@ def comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_repli
     return {"real": real, "sim": sim, "dif_rel": dif}
 
 
-def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30,
-                              capacidad=None):
+def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30):
     """Corre la política trace-driven (pedidos reales) y compara el stock de
     los lunes simulado (promedio sobre réplicas) contra el stock real.
 
     `pedidos_reales` = lista [(fecha_lunes, cantidad, stock_ese_dia)].
-    `capacidad` = capacidad de freezer (descarte del excedente); None = sin tope.
+    Diagnóstico secundario; la validación principal es `reconciliar_semanal`.
     """
     fechas = fechas_horizonte(config.FECHA_INICIO, len(pedidos_reales) * 7 + 14)
     cantidades = [q for _, q, _ in pedidos_reales]
@@ -71,8 +70,7 @@ def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30,
         us_d, us_dem = secuencias_replica(config.SEMILLA_BASE + r, len(fechas), n_ped_max)
         reg = []
         simular_replica(None, fechas, us_d, us_dem, stock_inicial,
-                        politica_pedido=traza(cantidades), registro_stock=reg,
-                        capacidad=capacidad)
+                        politica_pedido=traza(cantidades), registro_stock=reg)
         for i, t in enumerate(idx_lunes):
             acum[i] += reg[t]
     stock_sim = [a / n_replicas for a in acum]

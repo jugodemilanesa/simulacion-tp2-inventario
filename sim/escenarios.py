@@ -1,17 +1,12 @@
 """Orquestación del estudio: corre los escenarios y arma los resultados.
 
-Centraliza el armado del estudio (CA canónico + 3 escenarios) para que el CLI y
-el reporte HTML compartan exactamente los mismos números (DRY). Bajo acoplamiento:
-solo depende de las capas de políticas, nivel objetivo y comparación.
+Centraliza el armado del estudio para que el CLI y el reporte HTML compartan
+exactamente los mismos números (DRY). Bajo acoplamiento: solo depende de las capas
+de políticas, nivel objetivo y comparación.
 
-Los 3 escenarios:
-- "trace"   : situación actual con los pedidos reales (más fiel; valida dinámica).
-- "empirica": situación actual estocástica (pedido ~ distribución empírica) → IC.
+Los 2 escenarios que compara:
+- "actual"  : situación actual = order-up-to ruidoso hacia el objetivo de-facto (~380).
 - "modelo_a": Modelo A canónico (order-up-to al CA de fórmula).
-
-DECISIONES DELIBERADAS (a evaluar por sensibilidad): la capacidad de freezer y el
-costo de descarte (config.FREEZER_CAPACIDAD, config.COSTO_DESCARTE). Modelan el
-desperdicio del excedente; el Modelo A nunca supera la capacidad, así que no descarta.
 """
 from statistics import mean, median, pstdev
 import config
@@ -47,18 +42,13 @@ def objetivo_defacto(pedidos, umbral_atipico=500):
     }
 
 
-def correr_estudio(n_replicas=50, capacidad=None, c_desc=None,
-                   h=None, p=None, K=None, ca=None, umbral_atipico=500):
+def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500):
     """Compara la situación actual (order-up-to ruidoso hacia el objetivo de-facto)
     contra el Modelo A canónico.
 
-    `capacidad=None` ⇒ **sin descarte** (caso base): el PO confirmó que no hay
-    desperdicio sistemático y la reconciliación semanal lo respalda (los pedidos
-    siguen al consumo). Para el escenario hipotético "¿y si tiraran el excedente?"
-    se pasa una capacidad. Los objetivos atípicos (picos de fiestas + el ajuste de
-    inventario de enero) se excluyen de la distribución por defecto.
+    Los objetivos atípicos (picos de fiestas + el ajuste de inventario de enero) se
+    excluyen de la distribución del actual por defecto.
     """
-    cd = config.COSTO_DESCARTE if c_desc is None else c_desc
     h = config.H_ALMACEN if h is None else h
     p = config.P_VENTA_PERDIDA if p is None else p
     K = config.K_PEDIDO if K is None else K
@@ -72,15 +62,13 @@ def correr_estudio(n_replicas=50, capacidad=None, c_desc=None,
     CA = nivel_objetivo_canonico() if ca is None else ca
 
     def corr(construir):
-        return correr_escenario(construir, n_replicas, stock0, h, p, K,
-                                capacidad=capacidad, c_desc=cd)
+        return correr_escenario(construir, n_replicas, stock0, h, p, K)
 
     act = corr(lambda u: objetivo_ruidoso(u, pmf_obj))    # actual de-facto ~380, errático
     mod = corr(lambda u: order_up_to(CA))
 
     return {
-        "CA": CA, "freezer": config.FREEZER_CAPACIDAD, "capacidad": capacidad,
-        "n_replicas": n_replicas, "h": h,
+        "CA": CA, "n_replicas": n_replicas, "h": h,
         "actual": resumen(*act), "modelo_a": resumen(*mod),
         "dif": diferencia_apareada(act[0], mod[0]),
         "pmf": pmf, "pedidos": pedidos, "stock_inicial": stock0, "defacto": defacto,

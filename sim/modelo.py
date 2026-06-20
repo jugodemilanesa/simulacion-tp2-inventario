@@ -13,7 +13,6 @@ class EstadisticasReplica:
     n_pedidos: int = 0
     dias_con_quiebre: int = 0
     n_dias: int = 0
-    descartes_total: int = 0   # empanadas tiradas por exceder la capacidad
 
 
 def _demora(u):
@@ -22,7 +21,7 @@ def _demora(u):
 
 
 def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial,
-                    politica_pedido=None, registro_stock=None, capacidad=None):
+                    politica_pedido=None, registro_stock=None):
     """Simula una réplica del inventario sobre el horizonte `fechas`.
 
     `politica_pedido` es un callable `politica(I, idx) -> Q` que decide cuánto
@@ -32,9 +31,6 @@ def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial,
 
     Si `registro_stock` es una lista, se le agrega el stock de fin de día de
     cada día (útil para validar la trayectoria de stock contra la realidad).
-
-    Si `capacidad` no es None, al recibir un pedido el stock que la supere se
-    descarta (se contabiliza en `descartes_total`): modela el freezer limitado.
     """
     if politica_pedido is None:
         politica_pedido = lambda I, idx: max(0, S - I)
@@ -47,9 +43,6 @@ def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial,
         if t in llegadas:
             st.sobrantes.append(I)     # lo que sobró justo antes de reponer
             I += llegadas.pop(t)
-            if capacidad is not None and I > capacidad:
-                st.descartes_total += I - capacidad   # excedente que se tira
-                I = capacidad
         # 2) Demanda
         D = demanda_dia(us_demanda[t], es_finde(f))
         st.demanda_total += D

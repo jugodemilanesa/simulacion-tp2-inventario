@@ -33,14 +33,14 @@ def _img(fig, alt):
 def generar_html(ruta="results/reporte.html", n_replicas=50):
     os.makedirs("results", exist_ok=True)
     est = correr_estudio(n_replicas=n_replicas)
-    CA, h, freezer = est["CA"], est["h"], est["freezer"]
+    CA, h = est["CA"], est["h"]
     act, mod, dif, defacto = est["actual"], est["modelo_a"], est["dif"], est["defacto"]
     pedidos, pmf = est["pedidos"], est["pmf"]
     p, K = config.P_VENTA_PERDIDA, config.K_PEDIDO
     ventas = cargar_ventas("data/ventas_reales.csv")
     rec = reconciliar_semanal(pedidos, ventas)
 
-    # barrido de costo vs nivel objetivo (sin descarte)
+    # barrido de costo vs nivel objetivo
     niveles = list(range(300, 421, 20))
     curva = {}
     for s in niveles:
@@ -48,7 +48,6 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
                                 h, p, K)
         curva[s] = resumen(c, f)
     s_opt = min(curva, key=lambda s: curva[s]["costo_medio"])
-    ocup_act, ocup_mod = act["alm"] / h / 245, mod["alm"] / h / 245
 
     # Fig 1 — distribución del pedido
     fig, ax = plt.subplots(figsize=(6, 3.3))
@@ -81,7 +80,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     ax.axvline(CA, color="green", ls="--", label=f"Modelo A (CA={CA})")
     ax.axvline(380, color="red", ls=":", label="de-facto ~380")
     ax.set_xlabel("nivel objetivo"); ax.set_ylabel("costo total medio")
-    ax.set_title("Costo vs nivel objetivo (sin descarte)"); ax.legend(fontsize=8); ax.grid(True)
+    ax.set_title("Costo vs nivel objetivo"); ax.legend(fontsize=8); ax.grid(True)
     f_curva = _img(fig, "costo vs nivel")
 
     sig = "SIGNIFICATIVA" if dif["significativa"] else "no significativa"
@@ -116,10 +115,9 @@ intervalos de confianza al 95% sobre {n_replicas} réplicas.</p>
 <div class="dest"><b>Decisiones de diseño deliberadas (a evaluar por sensibilidad):</b>
 costo unitario (transferencia del central) <b>${config.COSTO_UNITARIO:.0f}</b> (~55% del PVP
 ${config.PRECIO_VENTA:.0f}); venta perdida = margen <b>${config.P_VENTA_PERDIDA:.0f}</b>;
-almacenamiento ${h}/emp·día (capital; el freezer es limitado y <b>compite</b> con otros
-sabores → el beneficio de espacio se reporta aparte en §4); nivel de servicio
-{config.NIVEL_SERVICIO:.0%} (p/h≈{p/h:.0f}) → <b>CA={CA}</b>.
-<b>No hay descarte</b> en el caso base (el PO confirmó que no se tira producto; ver §3).</div>
+almacenamiento ${h}/emp·día (capital inmovilizado); pedido ${config.K_PEDIDO:.0f} (≈ igual en
+ambos escenarios); nivel de servicio {config.NIVEL_SERVICIO:.0%} (p/h≈{p/h:.0f}) → <b>CA={CA}</b>.
+El costo unitario de transferencia (confidencial) se barre por sensibilidad.</div>
 
 <h2>1. ¿Qué tan bien ordena hoy la sucursal?</h2>
 <div class="grid"><div>
@@ -128,8 +126,8 @@ sabores → el beneficio de espacio se reporta aparte en §4); nivel de servicio
 ~380</b>: sin las {defacto['n_atipicos']} semanas atípicas, el objetivo implícito (stock+pedido)
 tiene <b>mediana {defacto['mediana_sin_atip']:.0f}</b> y la correlación pasa a
 {defacto['corr_sin_atip']:+.2f}. El problema no es el objetivo (~380 es razonable) sino la
-<b>inconsistencia</b>: al pedir "a ojo" entre 184 y 457, algunas semanas se quedan cortos
-(pierden ventas) y otras sobra-stock (ocupan freezer).</p>
+<b>inconsistencia</b>: al pedir "a ojo" entre 184 y 457, algunas semanas se quedan cortos y
+<b>pierden ventas</b> (a ${config.P_VENTA_PERDIDA:.0f} de margen c/u).</p>
 </div><div>{f_pmf}</div></div>
 
 <h2>2. Resultados ({n_replicas} réplicas, IC 95%)</h2>
@@ -137,32 +135,25 @@ tiene <b>mediana {defacto['mediana_sin_atip']:.0f}</b> y la correlación pasa a
 <div class="grid"><div>{f_costo}</div><div>{f_curva}</div></div>
 <div class="dest"><b>Diferencia apareada (actual − Modelo A) = {dif['dif_media']:.0f} ±
 {dif['semi_ic']:.0f}</b> → {sig} (~{dif['dif_media']/act['costo_medio']*100:.0f}%). El ahorro
-viene de la <b>consistencia</b>: el Modelo A casi no pierde ventas (${mod['vp']:.0f} vs
-${act['vp']:.0f}) y ocupa menos freezer. La curva muestra que el costo mínimo está en
+viene de la <b>consistencia</b>: el Modelo A casi no pierde ventas (${mod['vp']:.0f} de venta
+perdida vs ${act['vp']:.0f} del actual). La curva muestra que el costo mínimo está en
 <b>~{s_opt}</b>, donde cae el CA canónico ({CA}); el de-facto ~380 está apenas por encima.</div>
 
 <h2>3. Validación contra la realidad</h2>
-<p>Dos chequeos confirman el modelo y descartan el desperdicio:</p>
 <ul>
 <li><b>Demanda agregada:</b> ventas reales 5.926 vs simuladas ~5.918 (0,13%).</li>
-<li><b>Reconciliación semanal:</b> el stock cierra sin descarte en
-<b>{rec['n_consistentes']}/{rec['n_semanas']} semanas</b> (leak medio {rec['leak_medio']:+.0f}).
-Los pedidos siguen al consumo; el único desajuste grande es un <b>ajuste de inventario en
-enero</b> (no es producto tirado). <b>No hay desperdicio sistemático.</b></li>
+<li><b>Reconciliación semanal:</b> el stock cierra en
+<b>{rec['n_consistentes']}/{rec['n_semanas']} semanas</b> (leak medio {rec['leak_medio']:+.0f}):
+los pedidos siguen al consumo; el único desajuste grande es un <b>ajuste de inventario en
+enero</b>.</li>
 </ul>
 
-<h2>4. Beneficio de afinar a un order-up-to disciplinado</h2>
-<p>Adoptar el Modelo A (CA={CA}) no busca eliminar desperdicio (no lo hay) sino <b>ordenar</b>
-la reposición: servicio ~100%, menos capital inmovilizado, y baja la ocupación media de freezer
-de <b>{ocup_act:.0f} a {ocup_mod:.0f} empanadas/día</b> → libera <b>~{ocup_act-ocup_mod:.0f}
-lugares</b> (de un freezer de ~{freezer}) para sabores de alta rotación.</p>
-
-<h2>5. Conclusión</h2>
-<p>La práctica actual es <b>razonable</b> (apunta a ~380, cerca del óptimo ~{s_opt}) y
-<b>no genera desperdicio</b>. El valor de formalizar el Modelo A está en la <b>consistencia</b>:
-reemplazar el "a ojo" por <b>CA={CA}</b> ahorra ~{dif['dif_media']/act['costo_medio']*100:.0f}%
-(${dif['dif_media']:.0f}), elimina las roturas de stock y libera freezer. El costo unitario de
-transferencia y el peso del espacio se dejan como parámetros de sensibilidad.</p>
+<h2>4. Conclusión</h2>
+<p>La práctica actual es <b>razonable</b> (apunta a ~380, cerca del óptimo ~{s_opt}). El valor de
+formalizar el Modelo A está en la <b>consistencia</b>: reemplazar el "a ojo" por <b>CA={CA}</b>
+ahorra ~{dif['dif_media']/act['costo_medio']*100:.0f}% (${dif['dif_media']:.0f}) eliminando las
+roturas de stock (venta perdida). El costo unitario de transferencia se deja como parámetro de
+sensibilidad.</p>
 </body></html>"""
     with open(ruta, "w", encoding="utf-8") as f:
         f.write(html)

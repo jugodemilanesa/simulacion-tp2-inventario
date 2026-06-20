@@ -47,8 +47,8 @@ def objetivo_ruidoso(uniformes, pmf_objetivos):
     reales (stock + pedido), y pide la diferencia `máx(0, objetivo − I)`.
 
     Refleja que la sucursal de-facto apunta a ~380 con variabilidad (mediana real
-    383, corr pedido-stock −0,46 sin atípicos) e incluye los picos de fiestas (la
-    cola alta de la distribución), que son los que desbordan el freezer y descartan.
+    383, corr pedido-stock −0,46 sin atípicos). Los objetivos atípicos (picos de
+    fiestas + el ajuste de inventario de enero) se excluyen en `escenarios.py`.
     """
     return lambda I, idx: (max(0, muestrear_pmf(uniformes[idx], pmf_objetivos) - I)
                            if idx < len(uniformes) else 0)
