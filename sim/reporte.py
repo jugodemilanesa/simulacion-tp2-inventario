@@ -8,7 +8,6 @@ validación trace-driven y análisis de sensibilidad de las decisiones deliberad
 import base64
 import io
 import os
-from statistics import mean, pstdev
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -29,22 +28,13 @@ def _img(fig, alt):
     return f'<img alt="{alt}" src="data:image/png;base64,{_b64(fig)}"/>'
 
 
-def _correlacion(xs, ys):
-    mx, my = mean(xs), mean(ys)
-    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / len(xs)
-    return cov / (pstdev(xs) * pstdev(ys))
-
-
 def generar_html(ruta="results/reporte.html", n_replicas=50):
     os.makedirs("results", exist_ok=True)
     est = correr_estudio(n_replicas=n_replicas)
     CA, cap, cd = est["CA"], est["capacidad"], est["c_desc"]
     trace, emp, mod = est["trace"], est["empirica"], est["modelo_a"]
     dif = est["dif_emp"]
-    pedidos, pmf = est["pedidos"], est["pmf"]
-    cantidades = [q for _, q, _ in pedidos]
-    stocks = [s for _, _, s in pedidos]
-    corr = _correlacion(cantidades, stocks)
+    pedidos, pmf, defacto = est["pedidos"], est["pmf"], est["defacto"]
     tray = validar_trayectoria_stock(pedidos, est["stock_inicial"], capacidad=cap)
     sens = sensibilidad_descarte([int(cap * f) for f in (0.75, 1.0, 1.25)],
                                  [cd * 0.5, cd, cd * 2], n_replicas=20)
@@ -57,7 +47,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     f_pmf = _img(fig, "distribución del pedido")
 
     # Fig 2 — costo total comparado con IC
-    nombres = ["Actual\n(trace)", "Actual\n(empírica)", f"Modelo A\n(CA={CA})"]
+    nombres = ["Actual\n(trace)", "Actual\n(objetivo~380)", f"Modelo A\n(CA={CA})"]
     medios = [trace["costo_medio"], emp["costo_medio"], mod["costo_medio"]]
     ics = [trace["semi_ic"], emp["semi_ic"], mod["semi_ic"]]
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -103,7 +93,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     tabla = f"""<tr><th>Escenario</th><th>Costo</th><th>±IC</th><th>Almac.</th>
 <th>Vta perdida</th><th>Pedido</th><th>Descarte</th><th>Tiradas</th>
 <th>Fill</th><th>Sobr. máx</th></tr>"""
-    for nm, r in [("Actual (trace)", trace), ("Actual (empírica)", emp),
+    for nm, r in [("Actual (trace)", trace), ("Actual (order-up-to ~380)", emp),
                   (f"Modelo A (CA={CA})", mod)]:
         tabla += (f"<tr><td>{nm}</td><td>{r['costo_medio']:.0f}</td>"
                   f"<td>{r['semi_ic']:.0f}</td><td>{r['alm']:.0f}</td>"
@@ -127,55 +117,61 @@ th:first-child,td:first-child{{text-align:left}} img{{max-width:100%;margin:.5re
 <h1>Inventario de empanadas de Caprese</h1>
 <p><b>Objetivo:</b> analizar cómo repone hoy la sucursal (heurística semanal "a ojo")
 y compararla con el <b>Modelo A canónico</b> (Pedido Variable, Momento Fijo: cada lunes
-se pide hasta un nivel objetivo CA). La demanda y la demora del proveedor son aleatorias;
+se pide hasta un nivel objetivo CA). La sucursal es una <b>franquicia</b>: no fabrica, le
+compra la empanada terminada al proveedor central. La demanda y la demora son aleatorias;
 se usan números aleatorios comunes (CRN) e intervalos de confianza al 95% sobre
 {n_replicas} réplicas.</p>
 
 <div class="dest"><b>Decisiones de diseño deliberadas (a evaluar por sensibilidad):</b>
 <ul>
+<li><b>Costos anclados al precio de venta (${config.PRECIO_VENTA:.0f}):</b> costo unitario
+(transferencia del central) <b>${config.COSTO_UNITARIO:.0f}</b> (~55% del PVP); venta perdida
+= margen <b>${config.P_VENTA_PERDIDA:.0f}</b>; <b>descarte = ${cd:.0f}</b> (la empanada tirada
+ya se pagó al central, sin rescate); almacenamiento ${config.H_ALMACEN}/emp·día; pedido
+${config.K_PEDIDO:.0f}.</li>
 <li><b>Capacidad de freezer = {cap}</b> empanadas (≈ máximo stock real observado). El
 excedente que llega por encima se descarta.</li>
-<li><b>Costo de descarte = ${cd:.0f}</b> por empanada tirada (valor representativo).</li>
-<li><b>Nivel de servicio objetivo = {config.NIVEL_SERVICIO:.0%}</b> → define
-<b>CA = {CA}</b> por la fórmula canónica μ<sub>T+L</sub> + z·σ<sub>T+L</sub>.</li>
-<li>Costos: almacenamiento h=${config.H_ALMACEN:.0f}/emp·día, venta perdida
-p=${config.P_VENTA_PERDIDA:.0f}/emp, pedido K=${config.K_PEDIDO:.0f}.</li>
+<li><b>Nivel de servicio = {config.NIVEL_SERVICIO:.0%}</b> (alto porque p/h≈{config.P_VENTA_PERDIDA/config.H_ALMACEN:.0f})
+→ define <b>CA = {CA}</b> por la fórmula canónica μ<sub>T+L</sub> + z·σ<sub>T+L</sub>.</li>
 </ul>
-Más abajo se evalúa la sensibilidad a la capacidad y el costo de descarte.</div>
+El costo unitario y la capacidad se barren por sensibilidad (la conclusión no depende de su valor exacto).</div>
 
-<h2>1. La situación actual no sigue ningún modelo conocido</h2>
+<h2>1. ¿Qué modelo sigue la situación actual?</h2>
 <div class="grid"><div>
-<p>Los pedidos reales son siempre múltiplos de 30 y <b>casi no dependen del stock</b> que
-ya hay en cámara: la correlación entre lo pedido y el stock al pedir es
-<b>{corr:+.2f}</b> (un order-up-to daría ≈ −1). Es decir, se pide "a ojo", sin un nivel
-objetivo. Por eso se acumula stock y se llena el freezer.</p>
+<p>Los pedidos reales son siempre múltiplos de 30. No siguen un order-up-to <i>limpio</i>
+(la correlación pedido–stock sobre las 34 semanas es {defacto['corr_todos']:+.2f}), pero
+<b>de-facto apuntan a un objetivo de ~380</b>: si se quitan las {defacto['n_atipicos']} semanas
+atípicas de fiestas, el objetivo implícito (stock + pedido) tiene <b>mediana
+{defacto['mediana_sin_atip']:.0f}</b> y la correlación pasa a <b>{defacto['corr_sin_atip']:+.2f}</b>
+(comportamiento order-up-to). Por eso modelamos el actual como un <b>order-up-to ruidoso</b>
+hacia ese objetivo, incluyendo los picos de fiestas (la cola alta) que desbordan el freezer.</p>
 </div><div>{f_pmf}</div></div>
 
 <h2>2. Resultados ({n_replicas} réplicas, IC 95%)</h2>
 <p>Se modela la situación actual de dos formas: <b>trace</b> (alimentando los pedidos
-reales, más fiel) y <b>empírica</b> (pedido muestreado de la distribución real, permite IC).</p>
+reales históricos, lo que efectivamente pasó) y <b>order-up-to ~380</b> (apunta a un objetivo
+sorteado de la distribución real; permite IC y generaliza).</p>
 <table>{tabla}</table>
 <div class="grid"><div>{f_costo}</div><div>{f_desg}</div></div>
-<div class="dest"><b>Diferencia apareada (actual empírica − Modelo A) =
+<div class="dest"><b>Diferencia apareada (actual order-up-to ~380 − Modelo A) =
 {dif['dif_media']:.0f} ± {dif['semi_ic']:.0f}</b> → {sig}. Como se usa CRN, esta
 diferencia apareada es la comparación estadísticamente correcta (mucho más precisa que
 comparar los IC marginales). El Modelo A cuesta del orden de
-{mod['costo_medio']/emp['costo_medio']*100:.0f}% del costo actual.</div>
+{mod['costo_medio']/emp['costo_medio']*100:.0f}% del costo actual, y la franquicia
+<b>tira ${emp['desc']:.0f}–{trace['desc']:.0f}</b> en producto ya pagado (Modelo A: $0).</div>
 
 <h2>3. Validación contra la realidad (trace-driven)</h2>
-<p>Alimentando los pedidos reales, la trayectoria de stock simulada acompaña a la real,
-y muestra que el actual orilla la capacidad del freezer. El error medio es de
-{tray['error_medio']:.0f} empanadas por lunes.</p>
+<p>Alimentando los pedidos reales, la trayectoria de stock simulada acompaña a la real
+(error medio {tray['error_medio']:.0f} empanadas por lunes) y muestra que el actual orilla la
+capacidad del freezer. El de-facto apunta a ~380, más alto que el óptimo CA={CA}.</p>
 {f_tray}
-<p>Tanto el actual-trace como el actual-empírica acumulan más stock que el real promedio
-(~239), porque el modelo solo descarta al superar la capacidad. En la realidad la Caprese
-de baja rotación se tira más seguido (es perecedera) → <b>el modelo es conservador:
-subestima el desperdicio real</b>, así que el caso a favor del Modelo A es, si acaso, aún
-más fuerte.</p>
+<p>El modelo solo descarta al superar la capacidad; en la realidad la Caprese de baja
+rotación se tira más seguido (es perecedera) → <b>el modelo es conservador: subestima el
+desperdicio real</b>, así que el caso a favor del Modelo A es, si acaso, aún más fuerte.</p>
 
 <h2>4. Sensibilidad de las decisiones deliberadas</h2>
-<p>Costo de la situación actual (empírica) variando capacidad de freezer (filas) y costo
-de descarte (columnas). El Modelo A no descarta, así que su costo (~{mod['costo_medio']:.0f})
+<p>Costo de la situación actual variando capacidad de freezer (filas) y costo de descarte
+(columnas). El Modelo A no descarta, así que su costo (~{mod['costo_medio']:.0f})
 es prácticamente insensible a estos parámetros.</p>
 <table><tr><th>capacidad ↓ / desc →</th>{cab_sens}</tr>{filas_sens}</table>
 <p>En todo el rango evaluado el actual sigue muy por encima del Modelo A → la conclusión
