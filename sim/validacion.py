@@ -28,11 +28,13 @@ def comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_repli
     return {"real": real, "sim": sim, "dif_rel": dif}
 
 
-def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30):
+def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30,
+                              capacidad=None):
     """Corre la política trace-driven (pedidos reales) y compara el stock de
     los lunes simulado (promedio sobre réplicas) contra el stock real.
 
     `pedidos_reales` = lista [(fecha_lunes, cantidad, stock_ese_dia)].
+    `capacidad` = capacidad de freezer (descarte del excedente); None = sin tope.
     """
     fechas = fechas_horizonte(config.FECHA_INICIO, len(pedidos_reales) * 7 + 14)
     cantidades = [q for _, q, _ in pedidos_reales]
@@ -44,7 +46,8 @@ def validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30):
         us_d, us_dem = secuencias_replica(config.SEMILLA_BASE + r, len(fechas), n_ped_max)
         reg = []
         simular_replica(None, fechas, us_d, us_dem, stock_inicial,
-                        politica_pedido=traza(cantidades), registro_stock=reg)
+                        politica_pedido=traza(cantidades), registro_stock=reg,
+                        capacidad=capacidad)
         for i, t in enumerate(idx_lunes):
             acum[i] += reg[t]
     stock_sim = [a / n_replicas for a in acum]

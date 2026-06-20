@@ -176,6 +176,21 @@ Se preservan los 24 existentes. Se agregan:
 - `comparacion`: signo de la diferencia apareada; CRN comparte demanda por réplica.
 - `dataio`: `cargar_pedidos`.
 
+## 13b. Addendum (en ejecución) — Capacidad de freezer y descarte
+
+**Decisión deliberada, a evaluar por sensibilidad.** La validación trace-driven destapó que
+la operación real **sobre-ordena** (Σpedidos 6.390 vs Σventas 5.926): sin un mecanismo de
+descarte, el stock simulado se dispara a niveles imposibles (2.534) y la comparación queda
+viciada. Por aritmética, `367 + 6.390 − 5.926 = 831` esperado vs **208 real** ⇒ ~620
+empanadas **descartadas** (el desperdicio del freezer, núcleo del problema).
+
+Se agrega al motor: `capacidad` de freezer (al recibir un pedido, el excedente se descarta y
+se cuenta en `descartes_total`) y `COSTO_DESCARTE`. Parámetros **deliberados y a evaluar**:
+`FREEZER_CAPACIDAD = 764` (≈ máx real observado), `COSTO_DESCARTE = 30` (representativo). El
+Modelo A (CA≈314) nunca supera la capacidad → no descarta (asimetría justa). El modelo es
+**conservador** (descarta solo por capacidad; la realidad descarta más por perecibilidad) →
+subestima el desperdicio actual. Se barre `(capacidad, costo_descarte)` por sensibilidad.
+
 ## 14. Fuera de alcance (YAGNI)
 
 - Modelo B (Punto de reorden / cantidad fija) — se menciona en docs pero no se implementa.
