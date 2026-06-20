@@ -23,6 +23,12 @@ H_ALMACEN = 1.0               # $ por empanada por día en cámara
 P_VENTA_PERDIDA = 50.0        # $ por empanada no vendida (margen perdido)
 K_PEDIDO = 200.0              # $ fijo por orden
 
+# ── Capacidad de freezer y desperdicio ──────────────────────────────
+# Cuando llega un pedido y el stock supera la capacidad, el excedente se
+# descarta (empanadas que se tiran). Es el costo de oportunidad del freezer.
+FREEZER_CAPACIDAD = 764       # empanadas; ≈ máximo stock real observado
+COSTO_DESCARTE = 30.0         # $ por empanada descartada (representativo; sensibilidad)
+
 # ── Situación actual / condiciones iniciales ────────────────────────
 STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real (367) en validación
 S_ACTUAL = 380                # referencia histórica "a ojo"

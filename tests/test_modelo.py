@@ -39,6 +39,19 @@ def test_registro_stock_tiene_un_valor_por_dia():
     assert all(s >= 0 for s in reg)
 
 
+def test_capacidad_descarta_el_excedente():
+    fechas = fechas_horizonte(FECHA_INICIO, 30)
+    # pide 1000 en el primer pedido; con freezer de 200 debe descartar el resto
+    pol = lambda I, idx: 1000 if idx == 0 else 0
+    st = simular_replica(None, fechas, _us(30, 0.5), _us(10, 0.5), 100,
+                         politica_pedido=pol, capacidad=200)
+    assert st.descartes_total > 0
+    # sin capacidad declarada, no hay descarte
+    st2 = simular_replica(None, fechas, _us(30, 0.5), _us(10, 0.5), 100,
+                          politica_pedido=pol)
+    assert st2.descartes_total == 0
+
+
 def test_default_equivale_a_order_up_to_explicito():
     fechas = fechas_horizonte(FECHA_INICIO, 90)
     ud, udem = _us(90, 0.5), _us(20, 0.5)

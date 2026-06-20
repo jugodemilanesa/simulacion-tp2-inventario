@@ -1,11 +1,13 @@
 from statistics import mean
 
 
-def costos_replica(st, h, p, K):
+def costos_replica(st, h, p, K, c_desc=0.0):
     alm = h * st.dias_inventario
     vp = p * st.perdidas_total
     ped = K * st.n_pedidos
-    return {"alm": alm, "vp": vp, "ped": ped, "total": alm + vp + ped}
+    desc = c_desc * st.descartes_total
+    return {"alm": alm, "vp": vp, "ped": ped, "desc": desc,
+            "total": alm + vp + ped + desc}
 
 
 def metricas_replica(st):

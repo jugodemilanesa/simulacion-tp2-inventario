@@ -29,6 +29,7 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
   (es caro para algo simple). Agrupar varias tareas, ejecutarlas, y parar para que el grupo revise.
 - Código y comentarios **en español** (dominio del TP).
 - **Reproducibilidad total:** ninguna aleatoriedad sin semilla; todo deriva de `SEMILLA_BASE`.
+- **Commits SIN trailer de co-autoría** (nada de `Co-Authored-By`). Mensajes limpios, en español.
 
 ## Tooling
 
