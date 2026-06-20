@@ -23,6 +23,15 @@ def cargar_demoras(path):
     return out
 
 
+def cargar_pedidos(path):
+    out = []
+    with open(path, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            out.append((_fecha(row["fecha_lunes"]), int(row["cantidad"]),
+                        int(row["stock_ese_dia"])))
+    return out
+
+
 def cargar_stock_inicial(path):
     with open(path, encoding="utf-8") as f:
         return int(f.read().strip())
