@@ -15,3 +15,9 @@ def secuencias_replica(semilla, n_dias, n_pedidos):
     us_demanda = [_uniforme_abierto(rnd_d) for _ in range(n_dias)]
     us_demora = [_uniforme_abierto(rnd_dem) for _ in range(n_pedidos)]
     return us_demanda, us_demora
+
+
+def secuencia_pedido(semilla, n_pedidos):
+    """Stream independiente para la política empírica (offset 20M)."""
+    rnd = random.Random(semilla + 20_000_000)
+    return [_uniforme_abierto(rnd) for _ in range(n_pedidos)]

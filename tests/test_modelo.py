@@ -1,5 +1,6 @@
 from sim.calendario import fechas_horizonte
 from sim.modelo import simular_replica
+from sim.politicas import order_up_to
 from config import FECHA_INICIO
 
 
@@ -36,3 +37,14 @@ def test_registro_stock_tiene_un_valor_por_dia():
     simular_replica(380, fechas, _us(40, 0.5), _us(10, 0.5), 380, registro_stock=reg)
     assert len(reg) == 40
     assert all(s >= 0 for s in reg)
+
+
+def test_default_equivale_a_order_up_to_explicito():
+    fechas = fechas_horizonte(FECHA_INICIO, 90)
+    ud, udem = _us(90, 0.5), _us(20, 0.5)
+    a = simular_replica(300, fechas, ud, udem, 380)
+    b = simular_replica(None, fechas, ud, udem, 380,
+                        politica_pedido=order_up_to(300))
+    assert a.dias_inventario == b.dias_inventario
+    assert a.perdidas_total == b.perdidas_total
+    assert a.n_pedidos == b.n_pedidos
