@@ -2,8 +2,33 @@ from statistics import mean
 from sim.rng import secuencias_replica
 from sim.modelo import simular_replica
 from sim.calendario import fechas_horizonte
+from datetime import timedelta
 from sim.politicas import traza
 from sim.calendario import es_lunes
+
+
+def reconciliar_semanal(pedidos, ventas, umbral=80):
+    """Verifica que el stock real cierra semana a semana SIN descarte:
+        leak = stock[i] + pedido[i] − ventas_semana[i] − stock[i+1]
+    Si el leak es ≈ 0 en casi todas las semanas, los pedidos siguen al consumo y
+    no hay desperdicio sistemático (confirmado por el PO). Devuelve los leaks, las
+    semanas consistentes y las anomalías (|leak| > umbral)."""
+    vmap = dict(ventas)
+
+    def ventas_semana(lunes):
+        return sum(vmap.get(lunes + timedelta(days=k), 0) for k in range(7))
+
+    leaks, anomalias = [], []
+    for i in range(len(pedidos) - 1):
+        f, q, s = pedidos[i]
+        s2 = pedidos[i + 1][2]
+        leak = s + q - ventas_semana(f) - s2
+        leaks.append(leak)
+        if abs(leak) > umbral:
+            anomalias.append((f, leak))
+    consistentes = sum(1 for l in leaks if abs(l) <= umbral)
+    return {"leaks": leaks, "n_semanas": len(leaks), "n_consistentes": consistentes,
+            "leak_medio": mean(leaks) if leaks else 0.0, "anomalias": anomalias}
 import config
 
 

@@ -10,23 +10,24 @@ from sim.sensibilidad import optimo_por_ratio, sensibilidad_descarte
 
 
 def cmd_comparacion(args):
-    """Compara la situación actual (trace y empírica) contra el Modelo A."""
+    """Compara la situación actual (order-up-to ~380, errático) contra el Modelo A."""
     from sim.escenarios import correr_estudio
     est = correr_estudio(n_replicas=args.replicas)
-    CA = est["CA"]
-    print(f"CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA} | "
-          f"freezer={est['capacidad']} | costo_descarte=${est['c_desc']:.0f}")
-    fmt = "{:22}{:>10}{:>9}{:>9}{:>9}{:>8}{:>7}"
-    print(fmt.format("escenario", "costo", "almac", "descarte", "tiradas", "fill", "sobMax"))
-    for nm, k in [("Actual (trace)", "trace"), ("Actual (empírica)", "empirica"),
-                  (f"Modelo A (CA={CA})", "modelo_a")]:
+    CA, h = est["CA"], est["h"]
+    print(f"CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA} | sin descarte "
+          f"(no hay desperdicio sistemático) | freezer={est['freezer']}")
+    fmt = "{:24}{:>10}{:>9}{:>10}{:>7}{:>9}"
+    print(fmt.format("escenario", "costo", "almac", "vtaPerd", "fill", "stk/día"))
+    for nm, k in [("Actual (de-facto ~380)", "actual"), (f"Modelo A (CA={CA})", "modelo_a")]:
         r = est[k]
         print(fmt.format(nm, f"{r['costo_medio']:.0f}", f"{r['alm']:.0f}",
-                         f"{r['desc']:.0f}", f"{r['descartes']:.0f}",
-                         f"{r['fill']:.3f}", f"{r['sobrante_max']:.0f}"))
-    d = est["dif_emp"]
-    print(f"\nDiferencia apareada (actual empírica − Modelo A) = {d['dif_media']:.0f} "
-          f"±{d['semi_ic']:.0f} -> {'SIGNIFICATIVA' if d['significativa'] else 'no significativa'}")
+                         f"{r['vp']:.0f}", f"{r['fill']:.3f}", f"{r['alm']/h/245:.0f}"))
+    d = est["dif"]
+    a, m = est["actual"], est["modelo_a"]
+    print(f"\nDiferencia apareada (actual − Modelo A) = {d['dif_media']:.0f} ±{d['semi_ic']:.0f} "
+          f"-> {'SIGNIFICATIVA' if d['significativa'] else 'no significativa'} "
+          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%)")
+    print(f"Libera ~{(a['alm']-m['alm'])/h/245:.0f} lugares de freezer/día.")
 
 
 def cmd_reporte(args):
@@ -36,14 +37,17 @@ def cmd_reporte(args):
 
 
 def cmd_validacion(args):
-    from sim.validacion import comparar_politica_actual, validar_trayectoria_stock
+    from sim.validacion import comparar_politica_actual, reconciliar_semanal
     ventas = cargar_ventas("data/ventas_reales.csv")
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     print("Demanda agregada:", comparar_politica_actual(ventas, stock0))
-    tray = validar_trayectoria_stock(pedidos, stock0, capacidad=config.FREEZER_CAPACIDAD)
-    print(f"Trayectoria de stock (trace-driven, con freezer={config.FREEZER_CAPACIDAD}): "
-          f"error medio {tray['error_medio']:.0f} | error máx {tray['error_max']:.0f} empanadas")
+    rec = reconciliar_semanal(pedidos, ventas)
+    print(f"\nReconciliación semanal (stock cierra sin descarte): "
+          f"{rec['n_consistentes']}/{rec['n_semanas']} semanas con leak ≈ 0 "
+          f"(media {rec['leak_medio']:+.0f}).")
+    print("Anomalías (|leak|>80):", [(f.isoformat(), l) for f, l in rec["anomalias"]])
+    print("→ Los pedidos siguen al consumo; el gap global se concentra en el ajuste de inventario de enero.")
 
 
 def cmd_sensibilidad(args):

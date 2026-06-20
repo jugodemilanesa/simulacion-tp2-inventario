@@ -16,7 +16,7 @@ desperdicio del excedente; el Modelo A nunca supera la capacidad, así que no de
 from statistics import mean, median, pstdev
 import config
 from sim.dataio import cargar_pedidos, cargar_stock_inicial
-from sim.politicas import order_up_to, objetivo_ruidoso, traza, construir_pmf
+from sim.politicas import order_up_to, objetivo_ruidoso, construir_pmf
 from sim.nivel_objetivo import nivel_objetivo_canonico
 from sim.comparacion import correr_escenario, resumen, diferencia_apareada
 
@@ -48,8 +48,16 @@ def objetivo_defacto(pedidos, umbral_atipico=500):
 
 
 def correr_estudio(n_replicas=50, capacidad=None, c_desc=None,
-                   h=None, p=None, K=None, ca=None):
-    cap = config.FREEZER_CAPACIDAD if capacidad is None else capacidad
+                   h=None, p=None, K=None, ca=None, umbral_atipico=500):
+    """Compara la situación actual (order-up-to ruidoso hacia el objetivo de-facto)
+    contra el Modelo A canónico.
+
+    `capacidad=None` ⇒ **sin descarte** (caso base): el PO confirmó que no hay
+    desperdicio sistemático y la reconciliación semanal lo respalda (los pedidos
+    siguen al consumo). Para el escenario hipotético "¿y si tiraran el excedente?"
+    se pasa una capacidad. Los objetivos atípicos (picos de fiestas + el ajuste de
+    inventario de enero) se excluyen de la distribución por defecto.
+    """
     cd = config.COSTO_DESCARTE if c_desc is None else c_desc
     h = config.H_ALMACEN if h is None else h
     p = config.P_VENTA_PERDIDA if p is None else p
@@ -57,24 +65,23 @@ def correr_estudio(n_replicas=50, capacidad=None, c_desc=None,
 
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
-    cantidades = [q for _, q, _ in pedidos]
-    pmf = construir_pmf(cantidades)                       # PMF de cantidades (para la figura)
-    defacto = objetivo_defacto(pedidos)
-    pmf_obj = construir_pmf(defacto["objetivos"])         # PMF de objetivos (order-up-to ruidoso)
+    pmf = construir_pmf([q for _, q, _ in pedidos])       # PMF de cantidades (para la figura)
+    defacto = objetivo_defacto(pedidos, umbral_atipico)
+    objetivos_norm = [o for o in defacto["objetivos"] if o <= umbral_atipico]
+    pmf_obj = construir_pmf(objetivos_norm)               # objetivos sin atípicos
     CA = nivel_objetivo_canonico() if ca is None else ca
 
     def corr(construir):
         return correr_escenario(construir, n_replicas, stock0, h, p, K,
-                                capacidad=cap, c_desc=cd)
+                                capacidad=capacidad, c_desc=cd)
 
-    trace = corr(lambda u: traza(cantidades))
-    emp = corr(lambda u: objetivo_ruidoso(u, pmf_obj))   # order-up-to ruidoso hacia ~380
+    act = corr(lambda u: objetivo_ruidoso(u, pmf_obj))    # actual de-facto ~380, errático
     mod = corr(lambda u: order_up_to(CA))
 
     return {
-        "CA": CA, "capacidad": cap, "c_desc": cd, "n_replicas": n_replicas,
-        "trace": resumen(*trace), "empirica": resumen(*emp), "modelo_a": resumen(*mod),
-        "dif_emp": diferencia_apareada(emp[0], mod[0]),
-        "dif_trace": diferencia_apareada(trace[0], mod[0]),
+        "CA": CA, "freezer": config.FREEZER_CAPACIDAD, "capacidad": capacidad,
+        "n_replicas": n_replicas, "h": h,
+        "actual": resumen(*act), "modelo_a": resumen(*mod),
+        "dif": diferencia_apareada(act[0], mod[0]),
         "pmf": pmf, "pedidos": pedidos, "stock_inicial": stock0, "defacto": defacto,
     }
