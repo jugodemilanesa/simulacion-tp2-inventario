@@ -1,240 +1,203 @@
-# TP2 Simulación — Inventario de empanadas de Caprese
+# Inventario de empanadas de Caprese — TP2 Simulación
 
 Trabajo Práctico Integrador N°2 de **Simulación** — UTN FRRe, 2026.
 Cátedra Vecchi / Aquino. Grupo *Farming Simulator 2008*. Continúa el caso del TP1.
 
----
-
-## 1. El problema
-
-Una sucursal de "Central de Pizzas y Empanadas" (Resistencia) vende empanadas de
-Caprese, un producto de **baja rotación**. El local repone stock **una vez por
-semana**; cuando llega el pedido siguiente todavía le sobran empanadas viejas, que
-ocupan un freezer limitado (**costo de oportunidad**). Si se queda corto, pierde
-ventas (no hay backorder: el cliente que no encuentra la empanada se va).
-
-**Objetivo del estudio:** encontrar el **nivel objetivo de stock `S`** (política
-*order-up-to*) que **minimiza el costo total** = almacenamiento + venta perdida +
-costo de pedido.
-
-> Hoy la sucursal trabaja con un umbral implícito de **S = 380** empanadas. Ese
-> valor se usa como **referencia** en todo el estudio: medimos cuánto cuesta la
-> política actual y cuánto se ahorraría con el `S` óptimo.
+Este proyecto usa una **simulación por computadora** para estudiar cómo conviene
+pedir stock en una pizzería, y mostrar (con números) que la forma actual de pedir
+tira mucha plata a la basura.
 
 ---
 
-## 2. Modelo de simulación
+## 1. El problema, en criollo
 
-Simulación **terminal** (horizonte finito), eventos a paso fijo `Δt = 1 día`.
+Una sucursal de **"Central de Pizzas y Empanadas"** (Resistencia) hace, entre otras
+cosas, **empanadas de Caprese**. Es un sabor de **baja rotación**: se vende poquito.
 
-| Elemento | Decisión |
-|---|---|
-| Horizonte | **245 días** (15/08/2025 → 17/04/2026, ventana de datos del TP1) |
-| Política | Revisión periódica semanal. **Lunes** se pide `Q = máx(0, S − stock)` |
-| Recepción | El pedido llega en `t + demora` |
-| Venta | **Venta perdida**: `venta = mín(demanda, stock)` |
-| Demanda L–V | Fisk (log-logística) `c=6.16, β=35.9, loc=−13.3` |
-| Demanda S–D | Fisk `c=5.48, β=27.1, loc=−4.4` |
-| Demora de entrega | Uniforme discreta `{3, 4}` días |
+El local repone stock **una vez por semana, los lunes**. El tema es que pide **"a
+ojo"**: tira un número sin mirar bien cuánto le quedó en el freezer. Como el freezer
+es **limitado**, cuando llega el pedido nuevo y todavía hay Caprese viejo del pedido
+anterior, **no entra todo** y el excedente se **tira a la basura**. Plata perdida.
 
-Las distribuciones provienen de los **ajustes del TP1** (no se recalculan). La Fisk
-se muestrea por **transformada inversa**: `x = loc + β·(u/(1−u))^(1/c)`.
+Queremos dos cosas:
 
-### Secuencia diaria (`sim/modelo.py`)
-1. **Recepción** de pedidos que vencen hoy (se registra el sobrante previo a reponer).
-2. **Demanda** del día (según sea finde o día de semana).
-3. **Venta** = mín(demanda, stock); el faltante es venta perdida.
-4. **Emisión** de pedido si es lunes (después de vender).
-5. **Acumulación** del inventario de fin de día (para el costo de almacenamiento).
-
-### Costos (`sim/costos.py`)
-```
-costo_total = h · Σ(stock diario) + p · Σ(perdidas) + K · nº_pedidos
-```
-Valores representativos: `h = 1.0` $/empanada/día, `p = 50.0` $/empanada perdida,
-`K = 200.0` $/pedido. La razón `p/h` se explora por sensibilidad (sección 6).
+1. **Medir** cuánto cuesta y cuánto se desperdicia con la forma actual de pedir.
+2. **Compararla** con una forma **ordenada** de pedir y mostrar cuánto se ahorraría.
 
 ---
 
-## 3. Reproducibilidad y CRN
+## 2. Qué hace la simulación (sin tecnicismos)
 
-Toda la aleatoriedad deriva de `SEMILLA_BASE = 12345` (`config.py`). Cada réplica `r`
-usa la semilla `SEMILLA_BASE + r`, con **dos streams independientes**: demanda y
-demora (`sim/rng.py`). Esto da **Números Aleatorios Comunes (CRN)**: dos niveles de
-`S` distintos comparten exactamente la misma historia de demanda/demora por réplica,
-de modo que las diferencias de costo entre niveles son atribuibles a `S` y no al
-ruido. El test `test_crn_misma_historia_distinto_S` lo verifica.
+El programa **imita la realidad día por día** durante **245 días** (que es la ventana
+de datos que tenemos, del 15/08/2025 al 17/04/2026). Cada día:
 
----
+- **inventa la demanda** de ese día (cuántas empanadas pide la gente) tirando un dato
+  al azar, pero usando las distribuciones de venta reales que medimos en el TP1;
+- **inventa la demora** del proveedor (3 o 4 días en entregar), también al azar;
+- **vende** lo que puede (si no hay stock, esa venta se pierde: el cliente se va);
+- los lunes **hace el pedido** de reposición;
+- anota los **costos** del día y cuántas empanadas se **tiraron**.
 
-## 4. Diseño experimental y tamaño de muestra N
+Como hay azar de por medio, una sola corrida no alcanza: el resultado podría ser
+suerte. Por eso el programa **repite la simulación muchas veces** (llamamos a cada
+repetición una **réplica**, por defecto 50) y promedia. Con esas réplicas calculamos
+un **intervalo de confianza** (un "más/menos" que dice entre qué dos valores está, con
+95% de seguridad, el costo verdadero). Si dos resultados no se pisan, la diferencia es
+**real** y no casualidad.
 
-El experimento barre `S ∈ {240, 260, …, 420}` y elige el de menor costo medio. Para
-que las comparaciones sean confiables se exige una **semi-amplitud relativa del IC
-95% ≤ 5%** en cada nivel.
-
-### Cálculo afinado de N (`sim/experimento.py`)
-
-El tamaño de muestra se obtiene con la fórmula clásica a partir de un **piloto**:
-
-```
-N = ( t(n0−1, 0.95) · s / (precisión_rel · x̄) )²
-```
-
-**Refinamiento clave:** en vez de pilotear un único nivel central, se corre un
-piloto de `PILOTO_REPLICAS = 10` en **todos** los niveles (`piloto_por_nivel`) y se
-calcula el `N` requerido en cada uno (`calcular_n_por_nivel`). Se adopta el
-**máximo** (escenario de peor varianza).
-
-> **Por qué importa:** la varianza del costo es muy heterogénea. Los niveles de `S`
-> alto nunca quiebran → costo casi determinista (varianza baja). Los niveles de `S`
-> bajo sí quiebran → costo muy disperso. Pilotear solo el centro (S=340, varianza
-> atípicamente baja) **subestima** el N. El piloto por nivel detecta que **S=240
-> necesita N=21** mientras al resto le alcanza N=10, y adopta **N=21**. Así la
-> precisión ≤5% se cumple en *todo* el barrido, no solo en el nivel piloteado.
+> **Todo es reproducible.** El azar arranca siempre de la misma semilla
+> (`SEMILLA_BASE = 12345`), así que cualquiera que corra el programa obtiene
+> **exactamente los mismos números**.
 
 ---
 
-## 5. Resultados
+## 3. Los dos modelos que comparamos
 
-Salida de `python3 run.py experimento` (semilla 12345, N=21):
+### Situación actual ("a ojo")
 
-| S | Costo medio | ±IC 95% | Fill rate | % días sin quiebre | Sobrante prom. |
-|---:|---:|---:|---:|---:|---:|
-| 240 | 43.272 | ±1.700 | 0,959 | 0,943 | 26,8 |
-| **260** | **40.734** | ±1.170 | 0,980 | 0,970 | 38,9 |
-| 280 | 41.345 | ±742 | 0,991 | 0,985 | 55,7 |
-| 300 | 44.236 | ±507 | 0,997 | 0,994 | 76,4 |
-| 320 | 48.179 | ±512 | 0,999 | 0,998 | 95,6 |
-| 340 | 52.725 | ±569 | 1,000 | 1,000 | 115,0 |
-| 360 | 57.481 | ±574 | 1,000 | 1,000 | 134,4 |
-| **380** | **62.252** | ±573 | 1,000 | 1,000 | 153,8 |
-| 400 | 67.023 | ±572 | 1,000 | 1,000 | 173,2 |
-| 420 | 71.795 | ±572 | 1,000 | 1,000 | 192,7 |
+Cada lunes piden una cantidad **variable** y, lo importante, **sin mirar cuánto stock
+tienen**. En los datos reales se nota: la correlación entre "cuánto pidieron" y
+"cuánto stock tenían ese día" es de **+0,10**, o sea **casi cero** (si miraran el
+stock, pedirían poco cuando tienen mucho, y daría una correlación negativa fuerte).
+Además los pedidos son siempre **múltiplos de 30**, otra señal de que es a ojo.
 
-- **S óptimo = 260** → costo medio **40.734**, con fill rate 98,0% y 97,0% de días
-  sin quiebre.
-- **Política actual S = 380** → costo medio **62.252** con 100% de servicio, pero a
-  costa de un sobrante medio de ~154 empanadas inmovilizadas. El óptimo **ahorra
-  ≈34,6%** sacrificando solo ~2% de fill rate.
+La modelamos de **dos maneras** para no depender de una sola:
 
-Figura con barras de error y ambas marcas (óptimo y política actual):
-`results/costo_vs_S.png`. Datos crudos: `results/barrido.csv`.
+- **Trace** ("calco"): usamos los **pedidos reales tal cual** ocurrieron. Es la más
+  fiel a lo que pasó.
+- **Empírica**: en cada lunes **sorteamos** la cantidad pedida de la **distribución de
+  los pedidos reales**. Esto nos deja repetir muchas réplicas y sacar intervalos de
+  confianza.
 
----
+### Modelo A — la forma ordenada ("Pedido Variable, Momento Fijo")
 
-## 6. Análisis de sensibilidad
+Es la política clásica llamada **order-up-to** ("reponer hasta un nivel"). Funciona
+así: cada lunes se fija un **nivel objetivo** y se pide **lo justo para llegar a ese
+nivel**, mirando el stock que quedó.
 
-El `S` óptimo depende de la razón `p/h` (cuánto pesa una venta perdida frente al
-almacenamiento). `python3 run.py sensibilidad` recorre `p/h ∈ {10, 50, 100}`:
+> *Ejemplo:* si el objetivo es 314 y hoy quedan 90, se piden 224. Si quedan 300, se
+> piden solo 14. Nunca se sobre-pide → el freezer no se desborda.
 
-| p/h | S óptimo |
-|---:|---:|
-| 10 | 240 |
-| 50 | 260 |
-| 100 | 280 |
-
-Patrón **monótono y robusto**: cuanto más caro es quedarse sin stock, más conviene
-subir `S`. Aun en el caso más penalizado (p/h=100) el óptimo (280) queda **muy por
-debajo** del umbral actual de 380, lo que confirma el sobre-stock.
+Ese nivel objetivo lo llamamos **CA** y **no se elige a dedo**: se calcula con una
+fórmula estándar para cubrir el **95% de los pedidos sin quedarse sin stock** (lo que
+se llama **nivel de servicio**). Con nuestros datos, esa fórmula da **CA = 314**.
 
 ---
 
-## 7. Validación
+## 4. Decisiones que pusimos a propósito (y que revisamos)
 
-Datos reales del local (Caprese, 15/08/2025 → 17/04/2026). Los Excel originales
-(`data/*.xlsx`) se convierten a CSV con `python3 preparar_datos.py`, que genera:
+Hay dos números que **elegimos nosotros** como supuesto, no son verdades caídas del
+cielo. Por eso los **ponemos a prueba** con un *análisis de sensibilidad* (correr la
+simulación cambiando esos valores para ver si las conclusiones aguantan):
 
-- `ventas_reales.csv` (`fecha,vendidas`) — 246 días, 5.926 uds vendidas
-- `demoras_reales.csv` (`fecha_pedido,dias_demora`) — 43 pedidos
-- `stock_inicial.txt` — stock al 15/08/2025 = **367** (stock del primer lunes +
-  ventas de los días previos 15–17/08)
+- **Capacidad del freezer: 764 empanadas.** Es lo que entra; si un pedido hace que el
+  stock supere ese tope, el excedente se descarta. Lo fijamos cerca del stock máximo
+  que se vio en la realidad.
+- **Costo de tirar una empanada: $30.** Es lo que "duele" cada empanada que va a la
+  basura.
 
-### 7.1 Validación de la demanda
-
-`python3 run.py validacion` simula la política actual (S=380) y contrasta las ventas
-totales contra la realidad:
-
-| | Real | Simulado (S=380, 30 réplicas) |
-|---|---:|---:|
-| Ventas totales | **5.926** | **5.918** (rango 5.622–6.302) |
-| Diferencia relativa | — | **0,13 %** |
-
-El total real cae **dentro del rango simulado** y a 0,13 % de la media → el modelo de
-demanda (Fisk del TP1) reproduce la realidad. *Matiz:* con S=380 el modelo no quiebra,
-así que la comparación valida sobre todo la demanda total agregada.
-
-### 7.2 Validación de la demora — observación y decisión
-
-La demora real observada (43 pedidos) fue:
-
-| Demora | Frecuencia real | Modelo `Uniforme{3,4}` |
-|---:|---:|---:|
-| 3 días | 18 (41,9 %) | 50 % |
-| 4 días | 21 (48,8 %) | 50 % |
-| 5 días | 4 (9,3 %) | — |
-
-**Observación:** aparece una cola de 5 días que el modelo no contempla. Los **4 casos**
-de 5 días se concentran en **Navidad/Año Nuevo** (07, 19 y 26/12/2025 y 12/01/2026),
-es decir, son **atípicos** por el cierre logístico de las fiestas. Se decide
-**dejarlos de lado** y mantener la `Uniforme{3,4}`: excluida esa cola, la distribución
-real es **46,2 % / 53,8 %**, prácticamente la uniforme supuesta. La demora queda así
-**validada** para la operación normal.
-
-> Las **pruebas de números pseudoaleatorios** ya están hechas por el grupo en Excel y
-> no se reimplementan acá.
+Cambiando estos dos números arriba y abajo, la conclusión **no cambia**: la política
+actual siempre desperdicia y siempre cuesta mucho más que el Modelo A.
 
 ---
 
-## 8. Cómo correr
+## 5. Resultados principales
+
+Salida de `python3 run.py comparacion` (semilla 12345, 50 réplicas):
+
+| Escenario | Costo total | Empanadas tiradas | Fill rate |
+|---|---:|---:|---:|
+| Actual (trace)    | ~$120.800 | ~514 | 97,7% |
+| Actual (empírica) | ~$131.400 | ~459 | 98,9% |
+| **Modelo A (CA=314)** | **~$46.800** | **0** | 99,9% |
+
+**Conclusiones:**
+
+- La situación actual cuesta **≈ $121k–131k** y **tira ≈ 460–510 empanadas** a la
+  basura en el horizonte estudiado.
+- El **Modelo A** cuesta **≈ $47k** y **no tira ninguna** (nunca pide de más).
+- La forma actual sale **alrededor de 2,8 veces más cara**, y la diferencia es
+  **estadísticamente significativa** (no es casualidad: el "más/menos" del intervalo
+  de confianza no llega a tapar la brecha).
+
+> **El modelo es conservador:** asume que el freezer aguanta hasta 764 y que tirar
+> cuesta solo $30. En la realidad el desperdicio es probablemente **mayor**, así que
+> el ahorro real del Modelo A sería **incluso más grande** que el que mostramos.
+
+---
+
+## 6. Cómo correrlo
+
+No hay `pip` en el entorno; las dependencias se instalan por **apt**:
 
 ```bash
-# Dependencias (no hay pip en el entorno → solo stdlib + apt):
 apt-get install -y python3-pytest python3-matplotlib
-
-# Tests:
-python3 -m pytest -v
-
-# Preparar datos reales (Excel -> CSV) antes de validar:
-python3 preparar_datos.py
-
-# Experimentos:
-python3 run.py experimento     # piloto por nivel + barrido + figura
-python3 run.py sensibilidad    # S óptimo por razón p/h
-python3 run.py validacion      # contra datos reales (requiere data/*.csv)
 ```
+
+Luego:
+
+```bash
+python3 preparar_datos.py     # convierte los Excel reales a CSV en data/
+python3 run.py comparacion    # actual vs Modelo A (la tabla de arriba)
+python3 run.py reporte        # genera results/reporte.html (resumen visual)
+python3 run.py validacion     # compara la simulación contra la realidad
+python3 run.py sensibilidad   # prueba distintos supuestos (freezer, costos, p/h)
+python3 -m pytest             # corre los tests
+```
+
+(También existe `python3 run.py experimento`, que barre distintos niveles objetivo y
+grafica el costo de cada uno.)
 
 ---
 
-## 9. Estructura del proyecto
+## 7. Qué significa cada métrica
 
-```
-config.py              parámetros del modelo, costos, semilla, S_ACTUAL=380
-run.py                 CLI: experimento | sensibilidad | validacion
-preparar_datos.py      conversor de los Excel reales a CSV (stdlib)
-sim/
-  rng.py               streams pseudoaleatorios (CRN, dos streams)
-  demanda.py           Fisk por transformada inversa
-  calendario.py        finde / lunes / horizonte de fechas
-  modelo.py            simulación de una réplica (paso diario)
-  costos.py            costos y métricas (fill rate, % días OK, sobrante)
-  experimento.py       réplicas, cálculo de N por nivel, barrido, IC
-  sensibilidad.py      S óptimo por razón p/h
-  validacion.py        comparación contra datos reales
-  dataio.py            carga de CSV reales y export de resultados
-tests/                 22+ tests (pytest)
-results/               barrido.csv + costo_vs_S.png + diagrama_replica.png
-docs/                  producción del grupo (entregables, borradores, diagramas)
-bibliografia/          material de referencia (libros, consigna, extractos)
-```
+- **Costo total:** la plata total que cuesta la operación (suma de los tres de abajo
+  más el descarte).
+- **Almacenamiento:** lo que cuesta tener empanadas guardadas (cuanto más stock
+  inmóvil, más caro).
+- **Venta perdida:** lo que se pierde cuando un cliente quiere una empanada y no hay.
+- **Descarte:** lo que se **tira** porque no entró en el freezer. Es el corazón del
+  problema.
+- **Fill rate:** el **% de la demanda que se logró satisfacer** (100% = nunca faltó
+  nada).
+- **Sobrante:** cuántas empanadas **quedan en el freezer justo antes de reponer**
+  (informamos el promedio y el máximo). Sobrante alto = se está pidiendo de más.
 
 ---
 
-## 10. Decisiones de modelado (cerradas)
+## 8. Cómo cambiar parámetros
 
-- Δt = 1 día; simulación terminal de 245 días.
-- Venta perdida (no backorder); pedidos los lunes.
-- Distribuciones del TP1 (no se recalculan).
-- CRN entre escenarios; N por réplicas con semi-amplitud relativa ≤5% (95%).
-- Costos representativos + sensibilidad en `p/h`.
-- No se usa ProModel (el libro es solo referencia metodológica).
+Todo se configura en **`config.py`**, ordenado por secciones y comentado: costos
+(almacenamiento, venta perdida, pedido, descarte), **capacidad del freezer**, **nivel
+de servicio**, horizonte de días, distribuciones de demanda y demora, y la **semilla**.
+
+Cambiás un número, volvés a correr, y el resultado se reproduce solito. No hace falta
+tocar el código de la simulación.
+
+---
+
+## 9. Reproducibilidad
+
+**Todo el azar deriva de `SEMILLA_BASE = 12345`** (en `config.py`). Cada réplica usa
+una semilla derivada de esa base, con streams separados para demanda y demora. Eso
+garantiza dos cosas: (1) los resultados son **idénticos** en cada corrida, y (2) al
+comparar la situación actual con el Modelo A, **ambos viven la misma historia** de
+demanda y demoras, así que las diferencias de costo se deben a la **política de
+pedido** y no a la suerte (esto se llama **Números Aleatorios Comunes**, CRN).
+
+---
+
+## Estructura del proyecto
+
+```
+config.py            todos los parámetros (costos, freezer, nivel de servicio, semilla)
+run.py               comandos: comparacion | reporte | validacion | sensibilidad | experimento
+preparar_datos.py    convierte los Excel reales a CSV (solo stdlib)
+sim/                 el motor de simulación (modelo diario, costos, políticas, escenarios…)
+tests/               tests automáticos (pytest)
+data/                datos reales del local (Excel + CSV)
+results/             salidas: tablas, reporte HTML y gráficos
+docs/                producción del grupo (entregables, borradores, diagramas)
+bibliografia/        material de referencia (libros, consigna, extractos)
+```

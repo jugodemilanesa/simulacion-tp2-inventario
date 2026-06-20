@@ -7,18 +7,22 @@ Grupo "Farming Simulator 2008". Continúa el caso del TP1.
 
 Estudio de simulación de un sistema de **inventario de empanadas de Caprese** en una sucursal de
 "Central de Pizzas y Empanadas" (Resistencia). El local pide stock una vez por semana y le sobran
-empanadas de baja rotación cuando llega el siguiente pedido (el freezer es limitado → costo de
-oportunidad). Objetivo: encontrar el **nivel objetivo de stock `S` (order-up-to)** que **minimiza el
-costo total** (almacenamiento + venta perdida + pedido).
+empanadas de baja rotación cuando llega el siguiente pedido (el freezer es limitado → se descarta
+producto). **Objetivo (replanteado a pedido del profesor):** analizar la **situación actual** de
+reposición (heurística semanal "a ojo", que no sigue ningún modelo conocido) y compararla, con
+intervalos de confianza, contra el **Modelo A canónico** (Pedido Variable, Momento Fijo / order-up-to
+a un nivel `CA`). El barrido de `S` quedó como soporte exploratorio.
 
 ## Documentos clave
 
-- **Diseño (spec):** `docs/superpowers/specs/2026-06-17-simulacion-tp2-diseno.md` — modelo, costos, experimento.
-- **Plan de implementación:** `docs/superpowers/plans/2026-06-17-simulacion-tp2.md` — 10 tareas TDD con código y tests.
-- **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf` (exige desarrollar las 10 etapas de un estudio de simulación).
-- **Doc de entrega (vivo):** `docs/UTN-Simulación-TPI1-Grupo_Farming Simulator 2008.md` (TP1 + sección "ENTREGA 2").
-- **Doc final consolidado:** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2, listo para entregar).
-- **Bibliografía extractada:** `bibliografia/extractos/` (Cap.1 metodología y Cap.4 verif/validación, prosa limpia; Cap.2/3 con fórmulas degradadas por la extracción).
+- **Diseño (spec) vigente:** `docs/superpowers/specs/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
+- **Plan de implementación vigente:** `docs/superpowers/plans/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
+- **Doc final (entregable académico):** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2).
+- **README (explicación simple para cualquiera):** `README.md`.
+- **Mapa técnico del código:** `docs/ARQUITECTURA.md`.
+- **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf`.
+- **Bibliografía de la cátedra (modelos de inventario):** `bibliografia/Ejemplo Inventario PV MF.xlsx` (Modelo A resuelto + metodología de IC), `bibliografia/*evento a evento*`.
+- **Spec/plan del enfoque ANTERIOR (histórico):** `docs/superpowers/{specs,plans}/2026-06-17-*`.
 
 Convención de carpetas: **`docs/` = solo producción del grupo** (entregables, borradores,
 diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extractos).
@@ -36,7 +40,8 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
 - **Python 3, solo stdlib** para el motor (no hay `pip` en el entorno → sin numpy/pandas).
 - `pytest` y `matplotlib` se instalan por apt: `apt-get install -y python3-pytest python3-matplotlib`.
 - Tests: `python3 -m pytest -v`
-- Correr: `python3 run.py experimento` | `python3 run.py validacion` | `python3 run.py sensibilidad`
+- Datos: `python3 preparar_datos.py` (Excel → CSV en `data/`).
+- Correr: `python3 run.py comparacion` (actual vs Modelo A) | `reporte` (HTML) | `validacion` | `sensibilidad` | `experimento` (barrido de soporte).
 
 ## Decisiones del modelo (no rediscutir salvo pedido)
 
@@ -44,8 +49,10 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
 - Política: revisión periódica semanal, pedido los **lunes** = `máx(0, S − stock)`; recepción en `t+demora`.
 - **Venta perdida** (no backorder): venta = mín(demanda, stock).
 - Demanda L–V ~ Fisk(c=6.16, β=35.9, loc=−13.3); S–D ~ Fisk(c=5.48, β=27.1, loc=−4.4); demora ~ Uniforme discreta {3,4}. (Ajustes del TP1, no recalcular.)
-- Objetivo: **minimizar costo total** = `h·Σstock + p·Σperdidas + K·nº_pedidos`. Costos representativos + sensibilidad en la razón `p/h`.
-- **CRN** entre escenarios; **N réplicas** por intervalo de confianza (semi-amplitud relativa ≤ 5%, 95%).
+- Costo total = `h·Σstock + p·Σperdidas + K·nº_pedidos + c_desc·descartes`. Costos representativos + sensibilidad.
+- **Capacidad de freezer + descarte** (decisión deliberada, a evaluar): `FREEZER_CAPACIDAD=764` (≈ máx real), `COSTO_DESCARTE=30`. El excedente sobre la capacidad se descarta; el Modelo A (CA≈314) nunca descarta. El modelo es conservador (subestima el desperdicio real).
+- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L} + z·σ_{T+L}` con nivel de servicio 95% (→ CA=314). Situación actual modelada **trace** (pedidos reales) y **empírica** (PMF del pedido).
+- **CRN** entre escenarios; **diferencia apareada** para comparar (la comparación estadísticamente correcta). IC 95% como el Excel de la cátedra.
 - Las **pruebas de números pseudoaleatorios ya las tiene el grupo en Excel** → no implementarlas.
 - **No se usa ProModel** para simular (el libro es solo referencia metodológica).
 

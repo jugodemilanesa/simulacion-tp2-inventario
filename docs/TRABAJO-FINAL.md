@@ -28,15 +28,15 @@
 6. Generación de valores para las variables aleatorias
 
 **Parte II — Estudio de simulación: las 10 etapas (TP2)**
-1. Definición del sistema bajo estudio
-2. Modelo conceptual (modelo base)
-3. Recolección y análisis de datos
-4. Modelo preliminar (implementación)
+1. Definición del sistema bajo estudio (la operación real no sigue un modelo conocido)
+2. Modelo conceptual (bucle diario, capacidad de freezer y descarte)
+3. Recolección y análisis de datos (ventas, pedidos y demoras)
+4. Modelo preliminar (implementación en Python)
 5. Verificación del modelo
-6. Validación del modelo
-7. Modelo final
-8. Determinación de los escenarios
-9. Análisis de sensibilidad
+6. Validación del modelo (demanda agregada y trayectoria *trace-driven*)
+7. Modelo final (parámetros congelados)
+8. Determinación de los escenarios (situación actual vs. Modelo A canónico)
+9. Análisis de sensibilidad (razón `p/h` y capacidad × costo de descarte)
 10. Documentación, conclusiones y recomendaciones
 
 ---
@@ -69,9 +69,13 @@ espacio de freezer no puede usarse para los sabores más vendidos.
 **Problema.** El espacio de freezer es limitado y, aun así, la Caprese sobra cada
 semana. El local necesita estimar con precisión cuánto venderá y cuánto conviene tener.
 
-**Objetivo de la simulación.** Determinar el nivel de stock de Caprese por semana que
-**minimice el costo total** (exceso de almacenamiento, ventas perdidas y pedidos), y
-analizar el comportamiento actual del sistema.
+**Objetivo de la simulación.** Modelar la operación de reposición de Caprese, **analizar
+la situación actual** (el criterio "a ojo" de la gerente) en términos de costo total y
+desperdicio, y **compararla con un modelo de inventario canónico** de la bibliografía de
+la cátedra (revisión periódica / *order-up-to*), para evaluar si conviene reemplazar la
+práctica actual. *(El enunciado original buscaba "el `S` óptimo"; tras la revisión de la
+cátedra — Parte II §1 — el objetivo se reorientó a comparar la operación real contra un
+modelo de referencia, porque la operación real no responde a ningún modelo conocido.)*
 
 ## 2. Detalles del sistema
 
@@ -110,11 +114,13 @@ Fuentes (planillas de Google Sheets, exportadas a `data/`):
 - **Pedidos_Capresse** — pedidos semanales, stock y nivel objetivo real.
 - **DatosDemora** — demora de cada pedido.
 
-La cantidad pedida se hace "a ojo", con el criterio de que el stock quede **por encima de
-~380 empanadas**: si para el lunes quedaban 150, se estimaba lo que se vendería hasta la
-reposición y se pedía la diferencia. Para evaluar la situación actual se toma esa política
-como referencia: `CP = máx(0, 380 − stock_actual + 80)`, donde 80 ≈ 4 días de venta a 20
-unidades (cobertura del lead time).
+La cantidad pedida se hace "a ojo": cada lunes la gerente estima lo que se venderá hasta
+la próxima reposición y pide en consecuencia, **siempre en cajas de 6** y en cantidades
+que en la práctica resultan **múltiplos de 30**. No existe un nivel objetivo fijo: el
+pedido no se calcula como `S − stock`, sino con un criterio heurístico propio. Por eso, en
+la Parte II, la "situación actual" **no se modela con una fórmula**, sino reproduciendo los
+**pedidos reales observados** (escenario *trace-driven*) y, alternativamente, muestreando
+de la **distribución empírica** de esos pedidos.
 
 ## 5. Identificación de la distribución asociada
 
@@ -197,181 +203,314 @@ x = loc + β · (u/(1−u))^(1/c)
 
 ## Etapa 1 — Definición del sistema bajo estudio
 
-El sistema es la reposición y venta de Caprese, un sabor de **baja rotación** cuyo
-excedente semanal genera **costo de oportunidad** en un freezer limitado.
+El sistema bajo estudio es la **reposición y venta de empanadas de Caprese**, un sabor de
+**baja rotación** cuyo excedente semanal inmoviliza freezer (costo de oportunidad) y,
+cuando el producto se pasa, se descarta.
 
-- **Frontera:** el subsistema de stock de Caprese (entra mercadería de la Central, sale
-  por venta; el freezer impone el tope físico).
-- **Entradas no controladas (aleatorias):** demanda diaria y demora del proveedor.
-- **Variable de decisión (controlada):** el **nivel objetivo `S`** (*order-up-to*) del
-  pedido semanal.
-- **Variable de respuesta:** el **costo total** del horizonte.
-- **Objetivo:** hallar el `S` que **minimiza** el costo total = almacenamiento + venta
-  perdida + pedido.
+**El cambio de objetivo.** El enunciado original del TP1 buscaba "encontrar el nivel de
+stock `S` que minimiza el costo total". Al revisar el avance, **la cátedra observó que la
+operación real de la sucursal no se corresponde con ningún modelo de inventario conocido**:
+la gerente no aplica una regla de reposición de la teoría, sino un criterio heurístico
+propio ("a ojo"). Ajustar un `S` a una operación que no es *order-up-to* sería ajustar el
+modelo equivocado. Por eso el objetivo se reorientó:
 
-La política actual es informal (`S ≈ 380`, "a ojo"); se usa como **referencia** para
-medir el ahorro de optimizar.
+> **Nuevo objetivo:** analizar cuantitativamente la **situación actual** de reposición y
+> **compararla con un modelo de inventario canónico** de la bibliografía de la cátedra,
+> para decidir si conviene adoptar ese modelo en lugar de la práctica actual.
 
-## Etapa 2 — Modelo conceptual (modelo base)
+**Evidencia de que la operación actual no es un modelo conocido.** Sobre los 34 pedidos
+reales se verificó:
 
-Simulación de **eventos a paso fijo**, `Δt = 1 día`, **terminal**, horizonte de **245
-días** (15/08/2025 → 17/04/2026). Secuencia diaria:
+| Indicador | Operación real | Lo que daría un *order-up-to* |
+|---|---:|---:|
+| Pedidos múltiplos de 30 | **100 %** | sin patrón de redondeo |
+| Correlación(pedido, stock al pedir) | **+0,10** | **≈ −1** (se pide *más* cuando hay *menos*) |
+| Error si fuera *order-up-to* con `S = 380` | **76 empanadas/semana** | ≈ 0 |
 
-1. **Recepción:** si vence un pedido, ingresa al stock (se registra el sobrante previo).
-2. **Demanda:** se genera la del día (L–V o S–D).
-3. **Venta (venta perdida):** `venta = mín(demanda, stock)`; lo no cubierto se pierde.
-4. **Emisión de pedido:** los lunes, tras vender, `Q = máx(0, S − stock)`; llega en
-   `t + demora`.
-5. **Acumulación:** se suma el stock de fin de día (base del costo de almacenamiento).
+En un *order-up-to* el pedido es `máx(0, S − stock)`: cae a medida que sube el stock
+(correlación negativa, cercana a −1). En la realidad la correlación es **levemente
+positiva (+0,10)** y todos los pedidos son **múltiplos de 30** (se piensa en cajas /
+bandejas, no en "llegar a un nivel"). La operación real, por lo tanto, **no es un modelo
+de la teoría**; es una heurística propia.
 
-Flujo completo en `results/diagrama_replica.png`.
+**Los dos modelos canónicos de inventario** (bibliografía de la cátedra, planilla
+*"Ejemplo Inventario PV MF"*):
+
+- **Modelo A — Revisión periódica / Pedido Variable, Momento Fijo (*order-up-to*).** Cada
+  `T` fijo se revisa el stock y se pide hasta un nivel objetivo `CA`. El **momento** del
+  pedido es fijo (semanal); la **cantidad** es variable.
+- **Modelo B — Punto de reorden / cantidad fija `(s, Q)`.** Se pide una cantidad fija `Q`
+  cuando el stock cae por debajo de un punto `s`. El momento es variable; la cantidad es
+  fija.
+
+Se adopta el **Modelo A** como referencia porque encaja con la operación de la sucursal:
+**la revisión ya es semanal** (la gerente pide los lunes) y **la demora del proveedor es
+conocida y corta** (3–4 días), condiciones naturales del Pedido Variable / Momento Fijo. El
+Modelo B se menciona como **alternativa fuera de alcance** (exigiría monitoreo continuo del
+stock, que el local no realiza).
+
+**Frontera y variables del sistema:**
+
+- **Frontera:** el subsistema de stock de Caprese (entra mercadería de la Central, sale por
+  venta; el freezer impone un tope físico y el excedente sobre ese tope se descarta).
+- **Entradas no controladas (aleatorias):** demanda diaria (Fisk) y demora del proveedor
+  (Uniforme{3,4}).
+- **Decisión bajo estudio:** la **política de reposición** — operación actual vs. Modelo A.
+- **Variable de respuesta principal:** el **costo total** del horizonte, descompuesto en
+  almacenamiento, venta perdida, pedido y **descarte**.
+
+## Etapa 2 — Modelo conceptual
+
+Simulación a **paso fijo** `Δt = 1 día`, **terminal**, horizonte de **245 días**
+(15/08/2025 → 17/04/2026). Cada día se ejecuta esta secuencia:
+
+1. **Recepción.** Si vence un pedido, ingresa al stock. Si el ingreso hace superar la
+   **capacidad del freezer** `FREEZER_CAPACIDAD`, el **excedente se descarta** (y se
+   contabiliza a `COSTO_DESCARTE`).
+2. **Demanda.** Se genera la del día (L–V o S–D, según calendario).
+3. **Venta (venta perdida).** `venta = mín(demanda, stock)`; lo no cubierto se pierde (no
+   hay *backorder*).
+4. **Emisión del pedido.** Los **lunes**, según la política activa: en la operación actual
+   se reproduce el pedido real (o uno muestreado de su distribución empírica); en el Modelo
+   A se pide `máx(0, CA − stock)`. El lote llega en `t + demora`.
+5. **Acumulación.** Se suma el stock de fin de día (base del costo de almacenamiento).
+
+**La capacidad de freezer y el descarte son decisiones deliberadas del modelo**, no datos
+duros, y por eso se someten a sensibilidad (Etapa 9):
+
+- `FREEZER_CAPACIDAD = 764` empanadas (≈ el máximo stock real observado al pedir).
+- `COSTO_DESCARTE = 30` $/empanada (valor representativo).
+
+El **Modelo A** trabaja con un nivel objetivo bajo (`CA ≈ 314`), por lo que **nunca alcanza
+la capacidad y no descarta**. La operación actual, en cambio, acumula y descarta. Conviene
+remarcar que el modelo es **conservador**: solo descarta por **falta de capacidad**,
+mientras que en la realidad también se descarta por **perecibilidad** (producto vencido aun
+con lugar en el freezer). En consecuencia, el modelo **subestima** el desperdicio real.
+
+Flujo completo de una réplica en `results/diagrama_replica.png`.
 
 ![Algoritmo de una réplica](../results/diagrama_replica.png)
 
 ## Etapa 3 — Recolección y análisis de datos
 
-| Fuente | Contenido | Período |
+| Fuente | Contenido | Período / volumen |
 |---|---|---|
-| `DatosCapresse.xlsx` | ventas diarias | 15/08/2025 – 17/04/2026 (246 días) |
-| `Pedidos_Capresse.xlsx` | pedidos, stock, `S` objetivo real | 18/08/2025 – 06/04/2026 (34) |
-| `DatosDemora.xlsx` | demora de cada pedido | 11/08/2025 – 01/06/2026 (43) |
+| `DatosCapresse.xlsx` → `ventas_reales.csv` | ventas diarias | 15/08/2025 – 17/04/2026 (245 días) |
+| `Pedidos_Capresse.xlsx` → `pedidos_reales.csv` | pedido semanal y stock al pedir | 34 pedidos |
+| `DatosDemora.xlsx` → `demoras_reales.csv` | demora de cada pedido | 43 pedidos |
+| `stock_inicial.txt` | stock al 15/08/2025 | **367** |
 
-Distribuciones (ajustes del TP1): demanda **Fisk** (parámetros de la Parte I §6.2) y
-demora **Uniforme discreta {3,4}**. Estadísticos crudos: **5.926** unidades vendidas,
-media **24,1/día**. El `S` objetivo real de los pedidos fue **muy variable** (media 427,
-rango 184–944), confirmando que la política actual no es un `S` fijo.
+**Ventas.** **5.926** empanadas en 245 días (**≈ 24/día**). Modeladas con la **Fisk**
+(parámetros de la Parte I §6.2), separando L–V de S–D.
+
+**Pedidos (34 semanas).** Media **188**, desvío **84**, **todos múltiplos de 30**. Stock al
+momento de pedir: media **239**, **máximo 764** (este máximo fija la capacidad de freezer
+del modelo). Estos pedidos alimentan tanto el escenario *trace-driven* (se reproduce la
+secuencia exacta) como el escenario empírico (se muestrea con reposición de esta serie).
+
+**Demoras (43 pedidos).** Mayoría de **3–4 días**; hay una **cola de 5 días** concentrada
+en las fiestas (pedidos fuera del lunes y una entrega en sábado) que se **excluye y
+documenta** (Parte I §5.2). Para la operación normal la demora es **Uniforme discreta
+{3,4}**.
+
+**Prueba de consistencia de los datos (reconciliación del balance de stock).** El balance
+de masa debería cerrar así:
+
+```
+inicial 367 + ingresos por pedidos 6.390 − ventas 5.926 = 831  (stock final esperado)
+```
+
+pero el stock final **realmente observado** es **208**. La diferencia,
+**831 − 208 ≈ 620 empanadas**, no se vendió ni quedó en freezer: **se descartó**. Esta
+reconciliación, hecha solo con los datos reales, **confirma que el descarte existe y es
+material** (~620 unidades en el horizonte) y justifica incorporarlo al modelo.
 
 ## Etapa 4 — Modelo preliminar (implementación)
 
-Implementado en **Python 3 (solo biblioteca estándar)** por restricción del entorno.
-Módulos:
+Implementado en **Python 3 (solo biblioteca estándar)** por restricción del entorno (sin
+`pip`, sin numpy/pandas). Módulos principales:
 
-- `sim/demanda.py` — Fisk por transformada inversa.
-- `sim/rng.py` — pseudoaleatorios con **dos streams independientes** y **CRN**.
-- `sim/modelo.py` — la réplica (5 pasos diarios).
-- `sim/costos.py` — `costo = h·Σstock + p·Σperdidas + K·nº_pedidos` y métricas.
-- `sim/experimento.py`, `sensibilidad.py`, `validacion.py` — experimentos, sensibilidad
-  y contraste con la realidad.
+- `sim/demanda.py` — generación Fisk por transformada inversa.
+- `sim/rng.py` — pseudoaleatorios con **streams independientes** (demanda, demora,
+  pedido empírico) y **CRN** entre escenarios.
+- `sim/calendario.py` — clasificación L–V / S–D y detección de lunes.
+- `sim/politicas.py` — políticas de reposición: *trace* (pedidos reales), *empírica* y
+  *Modelo A* (*order-up-to*).
+- `sim/nivel_objetivo.py` — cálculo canónico del nivel `CA = μ_{T+L} + z·σ_{T+L}`.
+- `sim/modelo.py` — la réplica diaria (5 pasos, con capacidad y descarte).
+- `sim/costos.py` — costo total y métricas.
+- `sim/escenarios.py`, `sim/experimento.py`, `sim/comparacion.py`,
+  `sim/sensibilidad.py`, `sim/validacion.py` — armado de escenarios, corrida de réplicas,
+  comparación apareada con IC, sensibilidad y contraste con la realidad.
 
-**Costos representativos** (barridos por sensibilidad): `h = 1,0` $/unidad·día,
-`p = 50,0` $/unidad perdida, `K = 200,0` $/pedido. **Reproducibilidad total:** todo deriva
-de `SEMILLA_BASE = 12345`.
+**Costos representativos:** `h = 1,0` $/unidad·día (almacenamiento), `p = 50,0` $/unidad
+perdida (venta perdida), `K = 200,0` $/pedido, `c_desc = 30,0` $/empanada descartada.
+**Reproducibilidad total:** todo deriva de `SEMILLA_BASE = 12345`.
 
 ## Etapa 5 — Verificación del modelo
 
-*¿El programa hace lo que el modelo conceptual dice?* Se abordó con una **suite de 24
-pruebas automatizadas** (`pytest`, todas en verde) y controles de coherencia:
+*¿El programa hace lo que el modelo conceptual dice?* Se abordó con una **suite de 41
+pruebas automatizadas** (`pytest`, todas en verde: `python3 -m pytest -v`) más controles de
+coherencia:
 
-- **CRN correcto:** dos `S` distintos comparten exactamente la misma historia de demanda
-  por réplica → las diferencias de costo se deben a `S`, no al ruido.
-- **Conservación del stock:** `venta = mín(D, I)`, pérdidas `= D − venta`.
-- **Monotonías esperadas:** a mayor `S`, mayor sobrante y mayor almacenamiento; el fill
-  rate crece y se satura en 1,0 — observado en el barrido.
-- **Pruebas unitarias** de demanda, costos, calendario, carga de datos y tamaño de
-  muestra.
+- **CRN correcto:** dos escenarios comparten exactamente la misma historia de demanda y
+  demora por réplica → las diferencias de costo se deben a la **política**, no al ruido.
+- **Conservación de la masa:** en cada paso `venta = mín(D, I)`, `pérdida = D − venta` y el
+  descarte solo aparece cuando el ingreso supera `FREEZER_CAPACIDAD`.
+- **Política Modelo A:** se verifica que el pedido es `máx(0, CA − stock)` y que con
+  `CA ≈ 314` el stock **nunca** llega a 764 (descarte = 0).
+- **Política *trace*:** se verifica que reproduce **exactamente** la secuencia de pedidos
+  reales en sus lunes.
+- **Pruebas unitarias** de demanda (Fisk), costos, nivel objetivo, calendario, carga de
+  datos (CSV), comparación apareada y tamaño de muestra.
 
 ## Etapa 6 — Validación del modelo
 
-*¿El modelo representa la realidad?* (`python3 run.py validacion`).
+*¿El modelo representa la realidad?* (`python3 run.py validacion`). Se valida en dos
+niveles, demanda agregada y trayectoria del stock.
 
-**6.1 Demanda.** Simulando la política actual `S = 380` (30 réplicas):
+**6.1 Demanda agregada.** Comparando la venta total real con la simulada:
 
-| | Real | Simulado (S=380) |
+| | Real | Simulado |
 |---|---:|---:|
-| Ventas totales | **5.926** | **5.918** (rango 5.622–6.302) |
+| Ventas totales (245 días) | **5.926** | **5.918** |
 | Diferencia relativa | — | **0,13 %** |
 
-El total real cae dentro del rango simulado y a 0,13 % de la media → la demanda queda
-validada. *(Con `S = 380` el modelo no quiebra, por lo que valida la demanda agregada.)*
+A 0,13 % de la realidad → la **demanda agregada queda validada**.
 
-**6.2 Demora.** La demora real (43 pedidos) presenta una cola de 5 días (4 casos, 9,3 %)
-que el modelo no contempla. Conforme a lo ya fundamentado en la Parte I §5.2, esos casos
-se **excluyen** (pedidos fuera del lunes + una entrega en sábado, todos en el período de
-fiestas). Excluida la cola, la distribución real es **46,2 % / 53,8 %**, prácticamente la
-`Uniforme{3,4}` supuesta → demora validada para la operación normal.
+**6.2 Trayectoria del stock (*trace-driven*).** Alimentando el modelo con los **pedidos
+reales** y los **calendarios reales**, se contrasta el stock simulado lunes a lunes contra
+el stock real registrado:
+
+- **Con freezer de 764** (modelo final): error medio **199** empanadas, error máximo
+  **575** empanadas por lunes. La trayectoria sigue la forma real, con desvío explicado por
+  el descarte por perecibilidad que el modelo no captura.
+- **Sin freezer (sin descarte):** el stock simulado **se dispara a 1.059** empanadas frente
+  a **208** reales. Esta brecha enorme es precisamente la **prueba del descarte**: la
+  realidad tira producto que el modelo sin capacidad acumularía. Activar la capacidad de
+  764 corrige el grueso de esa brecha.
+
+La trayectoria *trace-driven* valida que el mecanismo de capacidad + descarte es **necesario
+y direccionalmente correcto**, aunque conservador.
+
+**6.3 Demora.** Excluida la cola navideña de 5 días (Parte I §5.2), la demora real es
+prácticamente **Uniforme{3,4}** → validada para la operación normal.
 
 > Las pruebas de números pseudoaleatorios se realizaron en planilla (Parte I §6).
 
 ## Etapa 7 — Modelo final
 
-Validado el modelo, se fija el **modelo raíz** para comparar escenarios:
+Validado el modelo, se **congelan** los parámetros para comparar escenarios:
 
-- Horizonte 245 días, `Δt = 1 día`, terminal.
-- Demanda Fisk (L–V y S–D); demora `Uniforme{3,4}`.
-- Venta perdida; pedido los lunes `Q = máx(0, S − stock)`; recepción en `t + demora`.
-- Stock inicial real al 15/08/2025 = **367** (stock del primer lunes + ventas de los días
-  previos 15–17/08).
-- `h = 1`, `p = 50`, `K = 200`; semilla 12345 con CRN entre escenarios.
+- Horizonte **245 días**, `Δt = 1 día`, terminal.
+- Demanda **Fisk** (L–V y S–D); demora **Uniforme{3,4}**.
+- **Venta perdida** `venta = mín(D, I)`; pedido los **lunes**; recepción en `t + demora`.
+- **Stock inicial** real al 15/08/2025 = **367**.
+- **Decisiones deliberadas:** `FREEZER_CAPACIDAD = 764`, `COSTO_DESCARTE = 30`
+  $/empanada (el excedente sobre la capacidad se descarta al recibir).
+- **Modelo A canónico:** `CA = μ_{T+L} + z·σ_{T+L}` con `T = 7`, `L = 3,5` (demora
+  esperada) y nivel de servicio 95 % (`z ≈ 1,645`) → **`CA = 314`**.
+- Costos `h = 1`, `p = 50`, `K = 200`, `c_desc = 30`; semilla **12345** con **CRN** entre
+  escenarios.
+- **Intervalos de confianza al 95 %:** `media ± t·s/√n` con `t = T.INV(α/2, n−1)`,
+  **idéntico al procedimiento de la planilla de la cátedra**.
 
 ## Etapa 8 — Determinación de los escenarios
 
-Cada **escenario es un nivel de `S`**; se barre `S ∈ {240, 260, …, 420}` (paso 20) con
-**CRN**.
+Se comparan **tres escenarios** con **CRN** y **50 réplicas** cada uno:
 
-**Tamaño de muestra N (afinado).** Se exige semi-amplitud relativa del IC 95 % **≤ 5 %**.
-Como la varianza del costo es **heterogénea** (los `S` bajos quiebran y son dispersos; los
-altos no quiebran), se corre un **piloto de 10 réplicas por nivel** y se adopta el **N
-máximo** sobre los niveles. Resultado: `S = 240` exige **N = 21** (el resto, 10) → se
-adopta **N = 21**, garantizando la precisión en todo el barrido.
+- **Actual (*trace*):** reproduce los pedidos reales observados.
+- **Actual (empírica):** muestrea pedidos de la distribución empírica de los pedidos reales.
+- **Modelo A (`CA = 314`):** *order-up-to* canónico.
 
-**Resultados (N = 21):**
+**Resultados (50 réplicas, IC 95 %, capacidad 764, descarte $30):**
 
-| S | Costo medio | ±IC 95 % | Fill rate | % días sin quiebre | Sobrante medio |
-|---:|---:|---:|---:|---:|---:|
-| 240 | 43.272 | ±1.700 | 0,959 | 0,943 | 26,8 |
-| **260** | **40.734** | ±1.170 | 0,980 | 0,970 | 38,9 |
-| 280 | 41.345 | ±742 | 0,991 | 0,985 | 55,7 |
-| 300 | 44.236 | ±507 | 0,997 | 0,994 | 76,4 |
-| 320 | 48.179 | ±512 | 0,999 | 0,998 | 95,6 |
-| 340 | 52.725 | ±569 | 1,000 | 1,000 | 115,0 |
-| 360 | 57.481 | ±574 | 1,000 | 1,000 | 134,4 |
-| **380** | **62.252** | ±573 | 1,000 | 1,000 | 153,8 |
-| 400 | 67.023 | ±572 | 1,000 | 1,000 | 173,2 |
-| 420 | 71.795 | ±572 | 1,000 | 1,000 | 192,7 |
+| Escenario | Costo total | Almac. | Descarte | Tiradas (u.) | Fill rate | Sobrante máx |
+|---|---:|---:|---:|---:|---:|---:|
+| Actual (*trace*) | **120.838** | 91.637 | 15.416 | 514 | 0,977 | 683 |
+| Actual (empírica) | **131.442** | 107.374 | 13.766 | 459 | 0,989 | 672 |
+| **Modelo A (CA=314)** | **46.848** | 39.425 | **0** | **0** | **0,999** | **255** |
 
-El **mínimo de costo está en `S = 260`** (40.734).
+**Diferencia apareada (Actual empírica − Modelo A):**
 
-![Costo total vs S](../results/costo_vs_S.png)
+> **84.594 ± 12.060** (IC 95 %) → como el intervalo **no contiene el cero**, la diferencia
+> es **estadísticamente significativa**.
+
+El **Modelo A cuesta ≈ 36 % de la operación actual** (equivalentemente, la operación actual
+cuesta **≈ 2,8×** el Modelo A). El Modelo A además **no descarta nada**, **no tira ninguna
+empanada** y alcanza un fill rate superior (0,999), con un sobrante máximo de 255 vs. ~680.
+La ventaja del modelo canónico es grande y robusta a la forma en que se modele la operación
+actual (*trace* o empírica).
 
 ## Etapa 9 — Análisis de sensibilidad
 
-El óptimo depende de la razón **`p/h`** (peso de la venta perdida frente al
-almacenamiento), el parámetro más incierto:
+Se evalúan los dos ejes de incertidumbre del estudio.
 
-| p/h | S óptimo |
+**(a) Razón `p/h`** (peso de la venta perdida frente al almacenamiento), explorada con un
+**barrido de soporte** sobre el nivel objetivo `S`. El `S` de costo mínimo se desplaza de
+forma **monótona**:
+
+| p/h | S de costo mínimo |
 |---:|---:|
 | 10 | 240 |
 | 50 | 260 |
 | 100 | 280 |
 
-Patrón **monótono y robusto**: a mayor castigo del quiebre, mayor `S`. Aun en el caso más
-penalizado (`p/h = 100`) el óptimo (280) queda **muy por debajo de 380** → la conclusión
-de sobre-stock es robusta.
+A mayor castigo del quiebre, mayor nivel objetivo conviene. En todos los casos el óptimo
+queda **muy por debajo** del stock que sostiene la operación actual → confirma el
+sobre-stock. *(Este barrido es exploratorio: respalda que el `CA = 314` del Modelo A es
+razonable, pero la decisión del estudio es de política, no de búsqueda de `S`.)*
+
+**(b) Capacidad de freezer × costo de descarte** (las dos decisiones deliberadas). Variando
+ambas, el **costo de la operación actual** se mueve en un rango amplio (**≈ 102.000 a
+152.000**), mientras que el **costo del Modelo A queda fijo en ≈ 46.700** (es **insensible**,
+porque nunca descarta ni se acerca a la capacidad):
+
+| | Operación actual | Modelo A |
+|---|---:|---:|
+| Rango de costo según (capacidad, descarte) | **~102k – ~152k** | **~46,7k (insensible)** |
+
+**Conclusión robusta:** sea cual sea el valor exacto de capacidad y costo de descarte, el
+Modelo A siempre es **drásticamente más barato**. La superioridad del modelo canónico **no
+depende** de los parámetros que el grupo eligió deliberadamente.
 
 ## Etapa 10 — Documentación, conclusiones y recomendaciones
 
-**Conclusión principal.** La política actual (`S ≈ 380`) logra 100 % de servicio pero
-inmoviliza ~154 empanadas y cuesta **62.252**. El óptimo **`S = 260`** cuesta **40.734**
-— un **ahorro ≈ 34,6 %** — sacrificando solo ~2 puntos de fill rate (98,0 %) y ~3 de días
-sin quiebre (97,0 %). El sobrante medio cae de ~154 a ~39 unidades, liberando freezer para
-los sabores de alta rotación.
+**Conclusión principal.** La operación actual de reposición de Caprese **no responde a
+ningún modelo de inventario conocido** (pedidos 100 % múltiplos de 30, correlación
+pedido–stock de +0,10) y resulta **costosa y derrochadora**: cuesta del orden de
+**120.000–131.000**, descarta ~620 empanadas en el horizonte (confirmado por la
+reconciliación de stock) y mantiene sobrantes de hasta ~680 unidades. El **Modelo A
+canónico** (revisión periódica / *order-up-to* con `CA = 314`) cuesta **46.848** — **≈ 36 %
+del actual** —, **no descarta ni una empanada**, **no tira producto** y mejora el fill rate
+a 0,999, manteniendo el sobrante máximo en 255. La diferencia apareada
+(**84.594 ± 12.060**) es **estadísticamente significativa** y la conclusión es **robusta** a
+la razón `p/h` y a las decisiones de capacidad y descarte.
 
 **Recomendaciones.**
 
-1. **Adoptar `S ≈ 260`** (o `280` si se prioriza servicio: cuesta 41.345 con 99,1 % de
-   fill rate), reemplazando el criterio "a ojo" por un *order-up-to* fijo
-   `Q = máx(0, S − stock)`.
-2. **Reasignar la capacidad de freezer liberada** a Jamón y Queso / Carne a Cuchillo.
-3. **Revisar `p/h` con datos contables reales** para afinar el óptimo dentro de 240–280.
+1. **Adoptar el Modelo A (Pedido Variable, Momento Fijo):** cada lunes pedir
+   `máx(0, CA − stock)` con `CA ≈ 314`, en lugar del criterio "a ojo". Es directamente
+   operable (la revisión semanal ya existe).
+2. **Eliminar el descarte y liberar freezer:** el Modelo A no acumula excedentes, con lo que
+   desaparece el desperdicio y se libera capacidad de freezer para los sabores de alta
+   rotación (Jamón y Queso, Carne a Cuchillo).
+3. **Recalibrar `CA` periódicamente** con la demanda y la demora observadas, y revisar
+   `p/h` con datos contables reales (el barrido de soporte sitúa el nivel conveniente entre
+   240 y 280 según ese cociente).
 
 **Limitaciones y trabajo futuro.**
 
-- La validación de demanda es agregada; una validación más fina alimentaría la demanda
-  real día a día para contrastar la dinámica del stock.
-- La demora se modela `Uniforme{3,4}`; la cola navideña de 5 días podría incorporarse como
-  escenario estacional.
-- Conviene refinar la grilla alrededor del óptimo (240–280 con paso 10).
+- **El modelo es conservador:** descarta solo por **capacidad**, no por **perecibilidad**;
+  por lo tanto **subestima el desperdicio real** y, con él, la ventaja del Modelo A. La
+  brecha real es probablemente **aún mayor** que la medida.
+- La validación de la trayectoria es *trace-driven* y agregada; incorporar fechas de
+  vencimiento por lote permitiría modelar la perecibilidad explícitamente.
+- El **Modelo B `(s, Q)`** quedó fuera de alcance; podría evaluarse si el local adoptara
+  monitoreo continuo del stock.
+- El **barrido de `S`** se conserva como **soporte exploratorio** (avala que `CA ≈ 314` es
+  un nivel sensato), no como el objetivo del estudio.
 
 **Reproducibilidad.** Todo el estudio se reproduce con: `python3 preparar_datos.py`
 (Excel → CSV), `python3 run.py experimento | sensibilidad | validacion` y
-`python3 -m pytest`.
+`python3 -m pytest`. Toda la aleatoriedad deriva de `SEMILLA_BASE = 12345`.
