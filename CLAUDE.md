@@ -49,9 +49,10 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
 - Política: revisión periódica semanal, pedido los **lunes** = `máx(0, S − stock)`; recepción en `t+demora`.
 - **Venta perdida** (no backorder): venta = mín(demanda, stock).
 - Demanda L–V ~ Fisk(c=6.16, β=35.9, loc=−13.3); S–D ~ Fisk(c=5.48, β=27.1, loc=−4.4); demora ~ Uniforme discreta {3,4}. (Ajustes del TP1, no recalcular.)
-- Costo total = `h·Σstock + p·Σperdidas + K·nº_pedidos + c_desc·descartes`. Costos representativos + sensibilidad.
-- **Capacidad de freezer + descarte** (decisión deliberada, a evaluar): `FREEZER_CAPACIDAD=764` (≈ máx real), `COSTO_DESCARTE=30`. El excedente sobre la capacidad se descarta; el Modelo A (CA≈314) nunca descarta. El modelo es conservador (subestima el desperdicio real).
-- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L} + z·σ_{T+L}` con nivel de servicio 95% (→ CA=314). Situación actual modelada **trace** (pedidos reales) y **empírica** (PMF del pedido).
+- Costo total = `h·Σstock + p·Σperdidas + K·nº_pedidos + c_desc·descartes`.
+- **Costos de FRANQUICIA anclados al PVP** (la sucursal revende, no fabrica; compra al central): `PRECIO_VENTA=1450`, `COSTO_UNITARIO=800` (transferencia, ~55% PVP), `P_VENTA_PERDIDA=PVP−c=650` (margen), `COSTO_DESCARTE=c=800` (producto ya pagado), `H_ALMACEN=0.66` (i·c/365), `K_PEDIDO=3000`. El costo unitario es la perilla de sensibilidad.
+- **Capacidad de freezer + descarte** (decisión deliberada, a evaluar): `FREEZER_CAPACIDAD=764`; el excedente se descarta; el Modelo A (CA=339) nunca descarta. El modelo es conservador (subestima el desperdicio real).
+- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L}+z·σ_{T+L}` con servicio **99%** (p/h≈985) → **CA=339**. Situación actual modelada **trace** (pedidos reales) y **order-up-to ruidoso hacia ~380** (objetivo de-facto: mediana 383, corr −0,46 sin atípicos).
 - **CRN** entre escenarios; **diferencia apareada** para comparar (la comparación estadísticamente correcta). IC 95% como el Excel de la cátedra.
 - Las **pruebas de números pseudoaleatorios ya las tiene el grupo en Excel** → no implementarlas.
 - **No se usa ProModel** para simular (el libro es solo referencia metodológica).
