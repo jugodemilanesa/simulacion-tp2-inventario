@@ -28,3 +28,11 @@ def test_inventario_nunca_negativo_y_demanda_positiva():
     assert st.n_dias == 60
     # con S=380 y demanda mediana ~23, no debería haber quiebres frecuentes
     assert st.dias_con_quiebre <= 5
+
+
+def test_registro_stock_tiene_un_valor_por_dia():
+    fechas = fechas_horizonte(FECHA_INICIO, 40)
+    reg = []
+    simular_replica(380, fechas, _us(40, 0.5), _us(10, 0.5), 380, registro_stock=reg)
+    assert len(reg) == 40
+    assert all(s >= 0 for s in reg)

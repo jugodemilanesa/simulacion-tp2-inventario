@@ -1,23 +1,34 @@
 from datetime import date
 
-SEMILLA_BASE = 12345
+# ── Reproducibilidad ────────────────────────────────────────────────
+SEMILLA_BASE = 12345          # todo deriva de acá (CRN y réplicas)
+
+# ── Horizonte temporal ──────────────────────────────────────────────
 FECHA_INICIO = date(2025, 8, 15)
-HORIZONTE_DIAS = 245
+HORIZONTE_DIAS = 245          # ventana de datos reales 15/08/2025 → 17/04/2026
 
-S_NIVELES = list(range(240, 421, 20))   # 240,260,...,420
+# ── Demanda diaria (ajustes Fisk del TP1) ───────────────────────────
+DEMANDA_LV = dict(c=6.16, beta=35.9, loc=-13.3)   # lunes a viernes
+DEMANDA_SD = dict(c=5.48, beta=27.1, loc=-4.4)    # sábado y domingo
 
-DEMANDA_LV = dict(c=6.16, beta=35.9, loc=-13.3)
-DEMANDA_SD = dict(c=5.48, beta=27.1, loc=-4.4)
+# ── Demora del proveedor (Uniforme discreta {3,4}) ──────────────────
 DEMORA_MIN, DEMORA_MAX = 3, 4
 
-# Costos representativos (se justifican y se barren por sensibilidad)
-H_ALMACEN = 1.0          # $ por empanada por día
-P_VENTA_PERDIDA = 50.0   # $ por empanada no vendida (margen perdido)
-K_PEDIDO = 200.0         # $ fijo por orden
+# ── Política de reposición (Modelo A: Pedido Variable, Momento Fijo) ─
+PERIODO_REVISION_DIAS = 7     # se pide una vez por semana (lunes)
+NIVEL_SERVICIO = 0.95         # para el CA canónico = μ_{T+L} + z·σ_{T+L}
 
-STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real para validación
-S_ACTUAL = 380                # nivel umbral que usa hoy la sucursal (referencia)
+# ── Costos representativos (se barren por sensibilidad en p/h) ──────
+H_ALMACEN = 1.0               # $ por empanada por día en cámara
+P_VENTA_PERDIDA = 50.0        # $ por empanada no vendida (margen perdido)
+K_PEDIDO = 200.0              # $ fijo por orden
 
+# ── Situación actual / condiciones iniciales ────────────────────────
+STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real (367) en validación
+S_ACTUAL = 380                # referencia histórica "a ojo"
+
+# ── Experimento de soporte (barrido de niveles) ─────────────────────
+S_NIVELES = list(range(240, 421, 20))   # 240,260,...,420
 PILOTO_REPLICAS = 10
-PRECISION_REL = 0.05     # semi-amplitud relativa del IC objetivo
+PRECISION_REL = 0.05          # semi-amplitud relativa objetivo del IC
 CONFIANZA = 0.95

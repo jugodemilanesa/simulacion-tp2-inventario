@@ -20,7 +20,20 @@ def _demora(u):
     return min(max(d, DEMORA_MIN), DEMORA_MAX)
 
 
-def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial):
+def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial,
+                    politica_pedido=None, registro_stock=None):
+    """Simula una réplica del inventario sobre el horizonte `fechas`.
+
+    `politica_pedido` es un callable `politica(I, idx) -> Q` que decide cuánto
+    pedir cada lunes (I = stock tras vender, idx = nº de pedidos ya emitidos).
+    Si es None se usa el **Modelo A canónico** (order-up-to / "Pedido Variable,
+    Momento Fijo"): `Q = máx(0, S − I)`, comportamiento histórico del motor.
+
+    Si `registro_stock` es una lista, se le agrega el stock de fin de día de
+    cada día (útil para validar la trayectoria de stock contra la realidad).
+    """
+    if politica_pedido is None:
+        politica_pedido = lambda I, idx: max(0, S - I)
     st = EstadisticasReplica(n_dias=len(fechas))
     I = stock_inicial
     llegadas = {}          # indice_dia -> cantidad que llega ese día
@@ -42,7 +55,7 @@ def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial):
             st.dias_con_quiebre += 1
         # 4) Emisión de pedido (lunes, después de vender)
         if es_lunes(f):
-            Q = max(0, S - I)
+            Q = politica_pedido(I, idx_pedido)
             if Q > 0 and idx_pedido < len(us_demora):
                 dem = _demora(us_demora[idx_pedido])
                 if t + dem < len(fechas):
@@ -51,4 +64,6 @@ def simular_replica(S, fechas, us_demanda, us_demora, stock_inicial):
                 idx_pedido += 1
         # acumular almacenamiento (stock al fin del día)
         st.dias_inventario += I
+        if registro_stock is not None:
+            registro_stock.append(I)
     return st
