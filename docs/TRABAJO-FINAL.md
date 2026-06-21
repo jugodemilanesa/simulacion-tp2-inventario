@@ -36,7 +36,7 @@
 6. Validación del modelo (demanda agregada, servicio y reconciliación semanal)
 7. Modelo final (parámetros congelados)
 8. Determinación de los escenarios (situación actual vs. Modelo A canónico)
-9. Análisis de sensibilidad (curva costo vs. nivel objetivo y costo de transferencia)
+9. Análisis de sensibilidad (curva costo vs. nivel objetivo, costo de transferencia y sustitución de sabor)
 10. Documentación, conclusiones y recomendaciones
 
 ---
@@ -543,6 +543,60 @@ desperdicio**, está justificado por costo. El aporte del Modelo A es **subir el
 La conclusión es robusta: el ordenamiento (Modelo A muy por debajo de la operación actual) y la
 ubicación del óptimo en la zona alta (~1100–1200) se mantienen en el rango de `c` explorado.
 
+**(c) Sustitución de sabor (¿el quiebre es realmente una venta perdida?).** El caso base asume
+**venta perdida pura**: si no hay JyQ, el cliente se va y se pierde todo el margen
+(`p = PVP − c = 650`). Pero **todas las empanadas cuestan igual**, así que un cliente que no
+encuentra JyQ puede **comprar otro sabor** — el local igual vende, no pierde margen. Modelamos esa
+fracción que sustituye con un parámetro **`α` (tasa de sustitución)** y lo analizamos por dos vías.
+
+*Vía costo.* Si una fracción `α` sustituye, el quiebre cuesta solo `p_eff = (1 − α)·650`
+(con `Δmargen = 0` porque todos los sabores rinden lo mismo). Re-buscando el óptimo de costo para
+cada `α`:
+
+| `α` | `p_eff` | óptimo `S*` | ahorro Modelo A vs. actual |
+|---:|---:|---:|---:|
+| 0,00 | 650 | 1150 | 75 % |
+| 0,50 | 325 | 1100 | 61 % |
+| 0,75 | 162 | 1100 | 42 % |
+| 0,90 | 65 | 1000 | 18 % |
+
+El **stock óptimo es robusto** a la sustitución (apenas baja de 1150 a 1000) porque `h` es minúsculo:
+hay que abaratar muchísimo el quiebre para que deje de convenir stockear alto. Lo que **sí se
+erosiona es la ventaja** del Modelo A (75 % → 18 %): si el cliente igual compra otro sabor,
+sub-stockear deja de doler.
+
+*Vía restricción de servicio.* Una formulación alternativa **no le pone precio al quiebre**:
+minimiza solo `h·stock + K·pedidos` **sujeto a** un objetivo de servicio al cliente `σ = 0,95`
+(el real observado). Como el cliente "ve" `σ_cliente = fill + α·(1 − fill)`, el fill propio que
+JyQ necesita es `(σ − α)/(1 − α)`, y **baja con `α`**. El `S_serv` es el nivel mínimo que lo cumple
+(N = 40 réplicas; estable):
+
+| `α` | fill propio req. | `S_serv` | costo h+K |
+|---:|---:|---:|---:|
+| 0,50 | 0,900 | 750 | ≈ $149.527 |
+| 0,70 | 0,833 | 650 | ≈ $140.218 |
+| 0,80 | 0,750 | 550 | ≈ $132.111 |
+| 0,90 | 0,500 | 300 | ≈ $115.099 |
+| 0,95 | 0,000 | 0 | ≈ $1.077 |
+
+*Significado de las columnas:* **fill propio req.** = servicio que JyQ debe dar por sí solo;
+**`S_serv`** = nivel objetivo mínimo que lo logra; **costo h+K** = almacenamiento + pedidos
+(sin penalización por quiebre). Referencia: el local actual (785) cuesta **≈ $153.275** de h+K
+con fill 0,938.
+
+El hallazgo central es un **umbral `α* ≈ 0,22`**: la sustitución ayuda **también al local actual**
+(su servicio de cara al cliente es `0,938 + α·0,062`), así que por encima de `α*` **el local ya
+cumple `σ = 0,95` sin cambiar nada**. A partir de ahí no le falta servicio: le **sobra stock**, y
+el `S_serv` óptimo cae **por debajo de 785** (a α = 0,8 → 550; a α = 0,9 → 300). En el extremo
+`α ≥ 0,95` lo óptimo es **no stockear JyQ** (`S_serv = 0`): el quiebre es gratis.
+
+**Conclusión del apartado.** La recomendación de stockear alto es **condicional al valor de `α`**.
+Sin sustitución (caso base) conviene `CA ≈ 1219`; con sustitución **alta** (lo más plausible: el
+cliente reemplaza fácil), el problema **se da vuelta** — deja de ser "quiebre" y pasa a ser
+"exceso", y conviene stockear **menos** que el local de hoy. El caso base sigue siendo el principal
+porque el sustituto natural (Caprese) **casi nunca quiebra**, lo que vuelve `α` efectivo más bajo y
+justifica conservar la venta perdida como supuesto, con este apartado como cota.
+
 ## Etapa 10 — Documentación, conclusiones y recomendaciones
 
 **Conclusión principal.** La simulación **valida** el modelo y muestra una **mejora concreta** en
@@ -589,7 +643,13 @@ canónico acierta — el stock alto **no es desperdicio**, está justificado por
   monitoreo continuo del stock.
 - La **curva de costo vs. nivel objetivo** se conserva como soporte de la elección de `CA`
   (avala que ≈ 1150 es el rango sensato).
+- La **tasa de sustitución `α`** (Etapa 9.c) no se midió: se trató como eje de sensibilidad. El
+  modelo trata la sustitución como un único parámetro y no captura el **acoplamiento** entre sabores
+  (que el sustituto también pueda quebrar) ni la **erosión de demanda** por quiebres crónicos; con
+  datos de venta por sabor podría calibrarse y, si hiciera falta, modelarse como sistema de dos
+  sabores acoplado.
 
 **Reproducibilidad.** Todo el estudio se reproduce con: `python3 preparar_datos_jyq.py`
 (CSV crudos → CSV limpios), `python3 run.py experimento | sensibilidad | validacion` y
-`python3 -m pytest`. Toda la aleatoriedad deriva de `SEMILLA_BASE = 12345`.
+`python3 -m pytest`. El comando `sensibilidad` incluye los barridos de sustitución de la Etapa 9.c
+(por costo y por restricción de servicio). Toda la aleatoriedad deriva de `SEMILLA_BASE = 12345`.
