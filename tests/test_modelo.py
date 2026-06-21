@@ -24,10 +24,10 @@ def test_S_cero_y_stock_inicial_cero_todo_perdido():
 
 def test_inventario_nunca_negativo_y_demanda_positiva():
     fechas = fechas_horizonte(FECHA_INICIO, 60)
-    st = simular_replica(380, fechas, _us(60, 0.5), _us(10, 0.5), 380)
+    st = simular_replica(800, fechas, _us(60, 0.5), _us(10, 0.5), 800)
     assert st.dias_inventario >= 0
     assert st.n_dias == 60
-    # con S=380 y demanda mediana ~23, no debería haber quiebres frecuentes
+    # con S=800 y demanda JyQ mediana ~75/día, no debería haber quiebres frecuentes
     assert st.dias_con_quiebre <= 5
 
 

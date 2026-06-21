@@ -16,7 +16,9 @@ from sim.nivel_objetivo import nivel_objetivo_canonico
 from sim.comparacion import correr_escenario, resumen, diferencia_apareada
 
 
-def objetivo_defacto(pedidos, umbral_atipico=500):
+def objetivo_defacto(pedidos, umbral_atipico=None):
+    if umbral_atipico is None:
+        umbral_atipico = config.UMBRAL_ATIPICO
     """Caracteriza el 'objetivo implícito' real (stock + pedido) de cada semana.
 
     Devuelve mediana/media/desvío con y sin atípicos (picos de fiestas), y la
@@ -42,7 +44,7 @@ def objetivo_defacto(pedidos, umbral_atipico=500):
     }
 
 
-def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500):
+def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=None):
     """Compara la situación actual contra el Modelo A canónico.
 
     La situación actual se modela como un **order-up-to al objetivo de-facto** (la

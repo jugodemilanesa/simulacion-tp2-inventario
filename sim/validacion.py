@@ -32,7 +32,9 @@ def reconciliar_semanal(pedidos, ventas, umbral=80):
 import config
 
 
-def comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30):
+def comparar_politica_actual(ventas_reales, stock_inicial, S_actual=None, n_replicas=30):
+    if S_actual is None:
+        S_actual = config.S_ACTUAL
     n_dias = len(ventas_reales)
     fechas = fechas_horizonte(config.FECHA_INICIO, n_dias)
     ventas_tot_sim, dias_quiebre_sim = [], []

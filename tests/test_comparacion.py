@@ -19,8 +19,9 @@ def test_resumen_tiene_componentes():
 
 
 def test_diferencia_apareada_detecta_signo():
-    # con estos costos (p/h=50) el sobre-stock S=380 cuesta más que S=260
-    a = correr_escenario(lambda u: order_up_to(260), 10, 367, H, P, K)[0]
-    b = correr_escenario(lambda u: order_up_to(380), 10, 367, H, P, K)[0]
+    # con demanda JyQ (~82/día) el sub-stock S=400 pierde muchas ventas y cuesta
+    # más que S=900 (cerca del óptimo): dif(400 − 900) > 0 y significativa.
+    a = correr_escenario(lambda u: order_up_to(400), 10, 367, H, P, K)[0]
+    b = correr_escenario(lambda u: order_up_to(900), 10, 367, H, P, K)[0]
     d = diferencia_apareada(a, b)
-    assert d["dif_media"] < 0 and d["significativa"]
+    assert d["dif_media"] > 0 and d["significativa"]

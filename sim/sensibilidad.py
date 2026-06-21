@@ -25,7 +25,8 @@ def sensibilidad_costo_unitario(costos_unitarios, n_replicas=20):
     """
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
-    obj_actual = round(median([s + q for _, q, s in pedidos if s + q <= 500]))  # de-facto ~383
+    obj_actual = round(median([s + q for _, q, s in pedidos
+                               if s + q <= config.UMBRAL_ATIPICO]))  # de-facto JyQ ~664
     CA = nivel_objetivo_canonico()
     h, K = config.H_ALMACEN, config.K_PEDIDO
     out = {}

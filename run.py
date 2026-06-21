@@ -22,10 +22,12 @@ def cmd_comparacion(args):
         print(fmt.format(nm, f"{r['costo_medio']:.0f}", f"{r['alm']:.0f}",
                          f"{r['vp']:.0f}", f"{r['fill']:.3f}"))
     d = est["dif"]
-    a = est["actual"]
+    a, m = est["actual"], est["modelo_a"]
     print(f"\nDiferencia apareada (actual − Modelo A) = {d['dif_media']:.0f} ±{d['semi_ic']:.0f} "
           f"-> {'SIGNIFICATIVA' if d['significativa'] else 'no significativa'} "
-          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%, solo capital inmovilizado; ambos 100% servicio)")
+          f"(~{d['dif_media']/a['costo_medio']*100:.0f}% menos costo total)")
+    print(f"  La política actual sub-stockea (fill {a['fill']:.3f}) y pierde ventas; el Modelo A "
+          f"sube el almacén pero recupera margen (fill {m['fill']:.3f}).")
 
 
 def cmd_reporte(args):
@@ -40,12 +42,11 @@ def cmd_validacion(args):
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     print("Demanda agregada:", comparar_politica_actual(ventas, stock0))
+
     rec = reconciliar_semanal(pedidos, ventas)
-    print(f"\nReconciliación semanal (el stock cierra; pedidos siguen al consumo): "
-          f"{rec['n_consistentes']}/{rec['n_semanas']} semanas con leak ≈ 0 "
-          f"(media {rec['leak_medio']:+.0f}).")
-    print("Anomalías (|leak|>80):", [(f.isoformat(), l) for f, l in rec["anomalias"]])
-    print("→ Los pedidos siguen al consumo; el gap global se concentra en el ajuste de inventario de enero.")
+    print(f"\nReconciliación semanal: {rec['n_consistentes']}/{rec['n_semanas']} semanas con "
+          f"leak ≈ 0 (media {rec['leak_medio']:+.0f}); las anomalías coinciden con los recuentos "
+          f"de inventario descartados.")
 
 
 def cmd_sensibilidad(args):
