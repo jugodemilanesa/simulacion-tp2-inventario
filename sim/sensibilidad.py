@@ -3,6 +3,7 @@ from sim.experimento import barrido
 from sim.comparacion import correr_escenario, resumen, diferencia_apareada
 from sim.politicas import order_up_to
 from sim.nivel_objetivo import nivel_objetivo_canonico
+from sim.nivel_servicio import nivel_por_servicio
 from sim.dataio import cargar_pedidos, cargar_stock_inicial
 import config
 
@@ -96,4 +97,37 @@ def sensibilidad_alpha(alphas, n_replicas=15, S_niveles=None):
             "ahorro_pct": ahorro,
             "dif": dif["dif_media"], "significativa": dif["significativa"],
         }
+    return out
+
+
+def sensibilidad_servicio(sigma, alphas, n_replicas=15, S_niveles=None):
+    """Modelo A por restricción de servicio, barriendo la tasa de sustitución α.
+
+    Para cada α: el fill propio requerido es fill_requerido(σ, α), y S_serv es el
+    mínimo S que lo cumple (minimizando h+K, sin precio del quiebre). Se compara
+    contra el escenario ACTUAL de-facto (785), que también se beneficia de la
+    sustitución: su servicio de cara al cliente es fill_actual + α·(1−fill_actual).
+    Por encima del α umbral, el actual ya cumple σ y el stock extra no compra
+    servicio. fill_actual se mide una sola vez (es físico, no depende de α).
+
+    Devuelve {α: {fill_requerido, S_serv, fill_logrado, costo_hk, alcanzado,
+                  serv_cliente_actual, actual_cumple}}.
+    """
+    niveles = _S_NIVELES_ALPHA if S_niveles is None else S_niveles
+    pedidos = cargar_pedidos("data/pedidos_reales.csv")
+    stock0 = cargar_stock_inicial("data/stock_inicial.txt")
+    obj_actual = round(median([s + q for _, q, s in pedidos
+                               if s + q <= config.UMBRAL_ATIPICO]))  # 785
+    h, K = config.H_ALMACEN, config.K_PEDIDO
+    # Fill físico del actual, una sola vez (con p=0: el fill no depende de p).
+    act = correr_escenario(lambda u: order_up_to(obj_actual),
+                           n_replicas, stock0, h, 0.0, K)
+    fill_actual = resumen(*act)["fill"]
+    out = {}
+    for a in alphas:
+        nv = nivel_por_servicio(sigma, a, niveles, n_replicas, h, K, stock0)
+        serv_cliente = fill_actual + a * (1.0 - fill_actual)
+        nv["serv_cliente_actual"] = serv_cliente
+        nv["actual_cumple"] = serv_cliente >= sigma
+        out[a] = nv
     return out

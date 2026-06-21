@@ -1,4 +1,5 @@
 from sim.nivel_servicio import fill_requerido, nivel_por_servicio
+from sim.sensibilidad import sensibilidad_servicio
 from sim.experimento import barrido
 from sim.dataio import cargar_stock_inicial
 import config
@@ -61,3 +62,14 @@ def test_nivel_por_servicio_costo_excluye_penalizacion():
     res = nivel_por_servicio(0.95, 0.0, _GRID, _N, h, K, s0)
     b = barrido(_GRID, _N, h, 0.0, K, s0)
     assert abs(res["costo_hk"] - b[res["S_serv"]]["media_total"]) < 1e-6
+
+
+def test_sensibilidad_servicio_marca_umbral_de_alpha():
+    out = sensibilidad_servicio(0.95, [0.0, 0.75], n_replicas=10)
+    # A α=0 el local actual (fill≈0.94) NO cumple σ=0.95; a α alto sí.
+    assert out[0.0]["actual_cumple"] is False
+    assert out[0.75]["actual_cumple"] is True
+    # serv_cliente_actual crece con α.
+    assert out[0.75]["serv_cliente_actual"] > out[0.0]["serv_cliente_actual"]
+    # Cada fila trae los campos del nivel por servicio.
+    assert "S_serv" in out[0.0] and "fill_requerido" in out[0.0]
