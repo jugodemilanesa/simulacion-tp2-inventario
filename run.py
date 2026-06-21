@@ -61,9 +61,9 @@ def cmd_sensibilidad(args):
         print(f"  c=${cu:4.0f} (p=${config.PRECIO_VENTA-cu:4.0f}) -> actual={v['actual']:.0f} "
               f"| ModeloA={v['modelo_a']:.0f} | ahorro {ahorro:.0f}%")
 
-    print(f"\nSensibilidad a la sustitución de sabor α (p_eff=(1-α)·{config.P_VENTA_PERDIDA:.0f}):")
+    print(f"\nSensibilidad a la sustitución de sabor α (rango plausible alto; p_eff=(1-α)·{config.P_VENTA_PERDIDA:.0f}):")
     print("  (S_opt = óptimo empírico del Modelo A; actual de-facto fijo = 785)")
-    alpha = sensibilidad_alpha([0.0, 0.25, 0.5, 0.75, 0.9, 1.0], n_replicas=15)
+    alpha = sensibilidad_alpha([0.90, 0.93, 0.95, 0.97, 0.99], n_replicas=15)
     for a, v in sorted(alpha.items()):
         sig = "sí" if v["significativa"] else "NO"
         print(f"  α={a:.2f} (p_eff=${v['p_eff']:5.0f}) -> S*={v['S_opt']:4d} "
@@ -72,7 +72,7 @@ def cmd_sensibilidad(args):
 
     print(f"\nModelo A por RESTRICCIÓN DE SERVICIO (σ=0.95; α relaja el fill propio):")
     print("  (ref: actual de-facto=785 | cost-based CA≈1219; acá el objetivo es h+K mínimo a σ)")
-    serv = sensibilidad_servicio(0.95, [0.0, 0.10, 0.19, 0.25, 0.50, 0.75], n_replicas=15)
+    serv = sensibilidad_servicio(0.95, [0.90, 0.93, 0.95, 0.97, 0.99], n_replicas=15)
     for a, v in sorted(serv.items()):
         cumple = "sí" if v["actual_cumple"] else "NO"
         alc = "" if v["alcanzado"] else " (no alcanza)"

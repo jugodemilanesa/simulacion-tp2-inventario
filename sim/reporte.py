@@ -90,32 +90,54 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     ax.set_title("Costo vs nivel objetivo"); ax.legend(fontsize=8); ax.grid(True)
     f_curva = _img(fig, "costo vs nivel")
 
-    # --- Sustitución de sabor: dos lecturas (costo y restricción de servicio) ---
+    # --- Sustitución de sabor: enfoque en α ALTO (0,90–0,99), dos lentes ---
+    # El cliente que no encuentra JyQ compra OTRO sabor (cualquiera, todos al mismo
+    # precio): una fracción α sustituye. Lo más plausible es α alto. Sin suponer un
+    # sustituto concreto. Se mira por costo (precia el (1-α) que se va) y por servicio.
     SIGMA = 0.95
-    alphas_s = [0.0, 0.25, 0.5, 0.75, 0.9]
-    costo_al = sensibilidad_alpha(alphas_s, n_replicas=n_replicas)
-    serv_al = sensibilidad_servicio(SIGMA, alphas_s, n_replicas=n_replicas)
-    fill_actual = serv_al[0.0]["serv_cliente_actual"]      # serv. cliente a α=0 = fill propio
+    alphas_hi = [0.90, 0.93, 0.95, 0.97, 0.99]
+    costo_al = sensibilidad_alpha(alphas_hi, n_replicas=n_replicas)
+    serv_al = sensibilidad_servicio(SIGMA, alphas_hi, n_replicas=n_replicas)
+    fill_actual = act["fill"]                              # fill físico del de-facto (~0,94)
     alpha_star = (SIGMA - fill_actual) / (1.0 - fill_actual)
 
-    # Fig 4 — nivel objetivo recomendado por cada modelo vs α
+    def _costo_pol(r, a):
+        """Costo total de una política fija a tasa de sustitución a (p_eff=(1-a)·p).
+        Como p escala lineal, se reusa el resumen base sin re-simular."""
+        return r["alm"] + (1.0 - a) * r["vp"] + r["ped"]
+
+    # Fig R1 — Costo total de cada modelo a medida que sube α (comparación)
+    aa = [0.90 + 0.005 * i for i in range(0, 19)]          # 0,90 … 0,99 fino
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot(alphas_s, [costo_al[a]["S_opt"] for a in alphas_s], "o-",
+    ax.plot(aa, [_costo_pol(act, a) for a in aa], "-", color="orange",
+            label=f"Actual (de-facto ~{obj})")
+    ax.plot(aa, [_costo_pol(mod, a) for a in aa], "-", color="green",
+            label=f"Modelo A (CA={CA})")
+    ax.plot(alphas_hi, [costo_al[a]["modelo_a"] for a in alphas_hi], "s--",
+            color="#c0504d", label="óptimo por α (S*)")
+    ax.set_xlabel("α (tasa de sustitución)"); ax.set_ylabel("costo total")
+    ax.set_title("Cómo se comparan los modelos según α")
+    ax.legend(fontsize=8); ax.grid(True)
+    f_cmp_costo = _img(fig, "costo total vs alpha comparado")
+
+    # Fig R2 — Nivel objetivo recomendado por cada criterio vs α
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot(alphas_hi, [costo_al[a]["S_opt"] for a in alphas_hi], "o-",
             color="#c0504d", label="óptimo de costo S*")
-    ax.plot(alphas_s, [serv_al[a]["S_serv"] for a in alphas_s], "s-",
+    ax.plot(alphas_hi, [serv_al[a]["S_serv"] for a in alphas_hi], "s-",
             color="#4f81bd", label="mín. por servicio S_serv")
     ax.axhline(CA, color="green", ls="--", label=f"CA cost-based={CA}")
     ax.axhline(obj, color="orange", ls=":", label=f"de-facto ~{obj}")
     ax.set_xlabel("α (tasa de sustitución)"); ax.set_ylabel("nivel objetivo")
-    ax.set_title("Nivel objetivo recomendado vs sustitución")
+    ax.set_title("Nivel objetivo recomendado vs α")
     ax.legend(fontsize=8); ax.grid(True)
     f_sub_niv = _img(fig, "nivel objetivo vs alpha")
 
-    # Fig 5 — servicio al cliente del LOCAL ACTUAL vs α (umbral) — línea analítica
-    aa = [i / 100.0 for i in range(0, 101, 5)]
-    sc = [fill_actual + a * (1.0 - fill_actual) for a in aa]
+    # Fig 6 — servicio al cliente del LOCAL ACTUAL vs α (umbral) — línea analítica
+    av = [i / 100.0 for i in range(0, 101, 5)]
+    sc = [fill_actual + a * (1.0 - fill_actual) for a in av]
     fig, ax = plt.subplots(figsize=(6, 4))
-    ax.plot(aa, sc, "-", color="#4f81bd", label="servicio al cliente (local actual)")
+    ax.plot(av, sc, "-", color="#4f81bd", label="servicio al cliente (local actual)")
     ax.axhline(SIGMA, color="green", ls="--", label=f"objetivo σ={SIGMA:.2f}")
     ax.axvline(alpha_star, color="red", ls=":", label=f"umbral α*≈{alpha_star:.2f}")
     ax.set_xlabel("α (tasa de sustitución)"); ax.set_ylabel("servicio percibido")
@@ -125,7 +147,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
 
     tabla_sus = ("<tr><th>α</th><th>p_eff</th><th>S* (costo)</th><th>ahorro vs actual</th>"
                  "<th>S_serv (servicio)</th><th>costo h+K</th><th>actual ¿cumple σ?</th></tr>")
-    for a in alphas_s:
+    for a in alphas_hi:
         c, s = costo_al[a], serv_al[a]
         tabla_sus += (f"<tr><td>{a:.2f}</td><td>{c['p_eff']:.0f}</td><td>{c['S_opt']}</td>"
                       f"<td>{c['ahorro_pct']:.0f}%</td><td>{s['S_serv']}</td>"
@@ -207,6 +229,20 @@ almacén pero <b>recupera ventas perdidas</b> (fill {mod['fill']:.3f}). La curva
 costo en <b>~{s_opt}</b> (cerca del CA canónico {CA}): como <b>p≫h</b>, el margen perdido domina al
 almacenamiento → es óptimo stockear alto, y el de-facto ~{obj} queda <b>muy por debajo</b>.</div>
 
+<p><b>¿Y si varía la sustitución de sabor (α)?</b> Los gráficos comparan los modelos a medida que
+<b>más clientes cambian de sabor</b> (rango plausible <b>α de 0,90 a 0,99</b>). Izquierda: el
+<b>costo total</b> de cada criterio — se ve hasta dónde le conviene a cada uno. Derecha: el
+<b>nivel objetivo</b> que recomienda cada criterio.</p>
+<div class="grid"><div>{f_cmp_costo}</div><div>{f_sub_niv}</div></div>
+<div class="dest">Aun con sustitución <b>muy alta</b>, por <b>costo</b> conviene seguir stockeando
+alto: el óptimo <b>S*</b> se mantiene arriba de ~850 hasta <b>α≈0,97</b> (la venta de JyQ es grande
+y <b>h</b> es chico, así que hasta un quiebre casi gratis × mucho volumen supera al almacenamiento);
+recién cerca de <b>α≈0,98–0,99</b> el óptimo se desploma a 0. <b>Mirá el cruce</b> en el gráfico
+izquierdo: cerca de <b>α≈0,94</b> el local actual (~{obj}) pasa a ser <b>más barato que el Modelo A
+canónico</b> (CA={CA}), que a esa altura <b>sobre-stockea</b>. La lente por <b>servicio</b> (que no
+le pone precio al quiebre) cae antes: con <b>α≥0,95</b> la sustitución sola alcanza σ. El detalle en
+la sección 4.</div>
+
 <h2>3. Validación contra la realidad</h2>
 <ul>
 <li><b>Demanda agregada:</b> ventas reales {real_v:.0f} vs simuladas ~{sim_v:.0f}
@@ -221,26 +257,31 @@ las anomalías coinciden con los <b>recuentos de inventario</b> descartados.</li
 <h2>4. ¿Y si el cliente cambia de sabor? (sustitución)</h2>
 <p>El caso base asume <b>venta perdida pura</b>: si no hay JyQ, el cliente se va y se pierde todo el
 margen (p=${config.P_VENTA_PERDIDA:.0f}). Pero <b>todas las empanadas cuestan igual</b>, así que el
-cliente puede <b>comprar otro sabor</b> y el local igual vende. Llamamos <b>α</b> a la fracción que
-sustituye, y la analizamos por dos vías. <b>Por costo:</b> el quiebre cuesta solo
-p_eff=(1−α)·${config.P_VENTA_PERDIDA:.0f}, y se re-busca el óptimo S*. <b>Por restricción de
-servicio:</b> se minimiza solo almacenamiento+pedido (h+K, <b>sin precio del quiebre</b>) exigiendo
-que el cliente perciba σ={SIGMA:.2f}; como percibe fill+α·(1−fill), el fill propio que JyQ necesita
-baja con α y con él el nivel mínimo S_serv.</p>
+cliente puede <b>comprar otro sabor</b> (cualquiera, sin suponer uno en particular) y el local igual
+vende. Llamamos <b>α</b> a la fracción que sustituye; lo más plausible es <b>α alto</b> (0,90–0,99),
+así que ahí enfocamos. Lo miramos por <b>dos lentes</b>.</p>
 <table>{tabla_sus}</table>
-<p style="font-size:.85rem;color:#555"><b>Qué es cada columna:</b> <b>p_eff</b> = costo efectivo del
-quiebre; <b>S* (costo)</b> = nivel que minimiza el costo total; <b>ahorro</b> = del Modelo A frente al
-local actual; <b>S_serv</b> = nivel mínimo que cumple σ sin tasar el quiebre; <b>costo h+K</b> =
+<p style="font-size:.85rem;color:#555"><b>Qué es cada columna:</b> <b>p_eff</b>=(1−α)·{config.P_VENTA_PERDIDA:.0f}
+= costo efectivo del quiebre (solo el (1−α) que se va de verdad); <b>S* (costo)</b> = nivel que
+minimiza el costo total a ese p_eff; <b>ahorro</b> = del óptimo frente al local actual; <b>S_serv</b>
+= nivel mínimo que cumple σ={SIGMA:.2f} <b>sin tasar el quiebre</b>; <b>costo h+K</b> =
 almacenamiento+pedido de ese S_serv; <b>¿cumple σ?</b> = si el local actual (~{obj}), contando la
-sustitución, ya alcanza el objetivo de servicio.</p>
-<div class="grid"><div>{f_sub_niv}</div><div>{f_sub_serv}</div></div>
-<div class="dest">El <b>nivel óptimo es robusto a α por costo</b> (S* apenas baja: h es minúsculo
-frente a p), pero la <b>ventaja del Modelo A se erosiona</b> al abaratarse el quiebre. La vista por
-servicio revela un <b>umbral α*≈{alpha_star:.2f}</b>: la sustitución ayuda <b>también al local
-actual</b>, así que por encima de α* <b>ya cumple σ sin cambiar nada</b> — deja de faltarle servicio
-y le <b>sobra</b> stock (S_serv cae por debajo de ~{obj}). En el extremo α≥σ lo óptimo es <b>no
-stockear JyQ</b>. <b>La recomendación de stockear alto es condicional a α</b>; el caso base sigue
-siendo el principal porque el sustituto natural (Caprese) <b>casi nunca quiebra</b>.</div>
+sustitución, ya alcanza el objetivo de servicio al cliente.</p>
+<div class="grid"><div>{f_sub_serv}</div><div>
+<p><b>Lente costo</b> (precia el (1−α) que se va): conviene stockear alto <b>hasta α≈0,97</b> (S*
+arriba de ~850, por encima del de-facto ~{obj}); la venta de JyQ es grande y <b>h</b> es chico, así
+que un quiebre casi gratis × mucho volumen todavía supera al almacenamiento. Recién cerca de
+<b>α≈0,98–0,99</b> el óptimo cae a 0.</p>
+<p><b>Lente servicio</b> (no precia el quiebre, solo exige σ al cliente): con <b>α≥0,95</b> la
+sustitución sola ya da σ → <b>S_serv=0</b>. El umbral donde el local actual ya cumple σ está en
+<b>α*≈{alpha_star:.2f}</b>.</p>
+</div></div>
+<div class="dest">La respuesta depende de <b>qué contás</b>: si valorás el margen de los que <b>no</b>
+sustituyen (lente costo), el Modelo A <b>sigue conviniendo</b> incluso con sustitución muy alta; si
+solo importa que el cliente se vaya con <b>alguna</b> empanada (lente servicio), por encima de
+α≈0,95 <b>no hace falta stock dedicado de JyQ</b>. <b>Caveat de acoplamiento:</b> esa demanda
+sustituida <b>no desaparece</b>, recae en otros sabores → con sustitución alta el problema se mueve
+al <b>nivel del surtido</b> (pooling), fuera del alcance de este estudio de un solo sabor.</div>
 
 <h2>5. Conclusión</h2>
 <p>La simulación <b>valida</b> el modelo y muestra una <b>mejora real</b>: el local apunta a un

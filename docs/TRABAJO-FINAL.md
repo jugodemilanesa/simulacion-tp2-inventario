@@ -546,56 +546,57 @@ ubicación del óptimo en la zona alta (~1100–1200) se mantienen en el rango d
 **(c) Sustitución de sabor (¿el quiebre es realmente una venta perdida?).** El caso base asume
 **venta perdida pura**: si no hay JyQ, el cliente se va y se pierde todo el margen
 (`p = PVP − c = 650`). Pero **todas las empanadas cuestan igual**, así que un cliente que no
-encuentra JyQ puede **comprar otro sabor** — el local igual vende, no pierde margen. Modelamos esa
-fracción que sustituye con un parámetro **`α` (tasa de sustitución)** y lo analizamos por dos vías.
+encuentra JyQ puede **comprar otro sabor** (cualquiera, sin suponer uno en particular) y el local
+igual vende. Llamamos **`α` (tasa de sustitución)** a la fracción que reemplaza. Lo más plausible es
+**`α` alto** (el cliente cambia de sabor con facilidad), así que enfocamos el rango **0,90–0,99**, y
+lo miramos por **dos lentes** según qué se cuente como costo.
 
-*Vía costo.* Si una fracción `α` sustituye, el quiebre cuesta solo `p_eff = (1 − α)·650`
-(con `Δmargen = 0` porque todos los sabores rinden lo mismo). Re-buscando el óptimo de costo para
-cada `α`:
+*Lente costo (precia el `(1 − α)` que se va de verdad).* El quiebre cuesta `p_eff = (1 − α)·650`
+(`Δmargen = 0`, todos los sabores rinden igual). Re-buscando el óptimo de costo:
 
-| `α` | `p_eff` | óptimo `S*` | ahorro Modelo A vs. actual |
+| `α` | `p_eff` | óptimo `S*` | ahorro óptimo vs. actual |
 |---:|---:|---:|---:|
-| 0,00 | 650 | 1150 | 75 % |
-| 0,50 | 325 | 1100 | 61 % |
-| 0,75 | 162 | 1100 | 42 % |
-| 0,90 | 65 | 1000 | 18 % |
+| 0,90 | 65 | 1000 | 17 % |
+| 0,93 | 45 | 950 | 10 % |
+| 0,95 | 33 | 900 | 5 % |
+| 0,97 | 20 | 850 | 1 % |
+| 0,99 | 7 | 0 | 21 % |
 
-El **stock óptimo es robusto** a la sustitución (apenas baja de 1150 a 1000) porque `h` es minúsculo:
-hay que abaratar muchísimo el quiebre para que deje de convenir stockear alto. Lo que **sí se
-erosiona es la ventaja** del Modelo A (75 % → 18 %): si el cliente igual compra otro sabor,
-sub-stockear deja de doler.
+**Por costo conviene seguir stockeando alto hasta `α ≈ 0,97`**: el `S*` se mantiene por encima de
+~850 (arriba del de-facto 785) porque la **venta de JyQ es grande y `h` es minúsculo** — un quiebre
+casi gratis multiplicado por mucho volumen todavía supera al almacenamiento. Recién cerca de
+**`α ≈ 0,98–0,99`** el óptimo se desploma a 0. Eso sí: el nivel **canónico `CA = 1219` queda
+sobre-stockeado** en este rango; aparece un **cruce en `α ≈ 0,94`** donde el local actual (785),
+con menos capital inmovilizado, pasa a ser **más barato que el `CA = 1219`** (≈ $195k vs. ≈ $217k a
+`α = 0,95`).
 
-*Vía restricción de servicio.* Una formulación alternativa **no le pone precio al quiebre**:
-minimiza solo `h·stock + K·pedidos` **sujeto a** un objetivo de servicio al cliente `σ = 0,95`
-(el real observado). Como el cliente "ve" `σ_cliente = fill + α·(1 − fill)`, el fill propio que
-JyQ necesita es `(σ − α)/(1 − α)`, y **baja con `α`**. El `S_serv` es el nivel mínimo que lo cumple
-(N = 40 réplicas; estable):
+*Lente servicio (no precia el quiebre; exige servicio al cliente).* Formulación alternativa: minimiza
+solo `h·stock + K·pedidos` **sujeto a** `σ = 0,95` de cara al cliente. Como el cliente "ve"
+`σ_cliente = fill + α·(1 − fill)`, el fill propio que JyQ necesita es `(σ − α)/(1 − α)`, que **cae
+con `α`**. El `S_serv` es el nivel mínimo que lo cumple:
 
 | `α` | fill propio req. | `S_serv` | costo h+K |
 |---:|---:|---:|---:|
-| 0,50 | 0,900 | 750 | ≈ $149.527 |
-| 0,70 | 0,833 | 650 | ≈ $140.218 |
-| 0,80 | 0,750 | 550 | ≈ $132.111 |
-| 0,90 | 0,500 | 300 | ≈ $115.099 |
-| 0,95 | 0,000 | 0 | ≈ $1.077 |
+| 0,90 | 0,500 | 300 | ≈ $115.054 |
+| 0,93 | 0,286 | 200 | ≈ $108.241 |
+| 0,95 | 0,000 | 0 | ≈ $1.092 |
+| 0,97 | 0,000 | 0 | ≈ $1.092 |
+| 0,99 | 0,000 | 0 | ≈ $1.092 |
 
-*Significado de las columnas:* **fill propio req.** = servicio que JyQ debe dar por sí solo;
-**`S_serv`** = nivel objetivo mínimo que lo logra; **costo h+K** = almacenamiento + pedidos
-(sin penalización por quiebre). Referencia: el local actual (785) cuesta **≈ $153.275** de h+K
-con fill 0,938.
+*Significado de las columnas:* **`p_eff`** = costo efectivo del quiebre; **`S*`** = nivel que minimiza
+el costo total; **fill propio req.** = servicio que JyQ debe dar por sí solo; **`S_serv`** = nivel
+mínimo que cumple `σ` sin tasar el quiebre; **costo h+K** = almacenamiento + pedidos de ese nivel.
+Con **`α ≥ 0,95` la sustitución sola ya alcanza `σ`** → `S_serv = 0` (no hace falta stock dedicado de
+JyQ). El umbral donde el **local actual ya cumple `σ`** sin cambiar nada está en **`α* ≈ 0,21`**
+(su servicio de cara al cliente es `0,937 + α·0,063`).
 
-El hallazgo central es un **umbral `α* ≈ 0,22`**: la sustitución ayuda **también al local actual**
-(su servicio de cara al cliente es `0,938 + α·0,062`), así que por encima de `α*` **el local ya
-cumple `σ = 0,95` sin cambiar nada**. A partir de ahí no le falta servicio: le **sobra stock**, y
-el `S_serv` óptimo cae **por debajo de 785** (a α = 0,8 → 550; a α = 0,9 → 300). En el extremo
-`α ≥ 0,95` lo óptimo es **no stockear JyQ** (`S_serv = 0`): el quiebre es gratis.
-
-**Conclusión del apartado.** La recomendación de stockear alto es **condicional al valor de `α`**.
-Sin sustitución (caso base) conviene `CA ≈ 1219`; con sustitución **alta** (lo más plausible: el
-cliente reemplaza fácil), el problema **se da vuelta** — deja de ser "quiebre" y pasa a ser
-"exceso", y conviene stockear **menos** que el local de hoy. El caso base sigue siendo el principal
-porque el sustituto natural (Caprese) **casi nunca quiebra**, lo que vuelve `α` efectivo más bajo y
-justifica conservar la venta perdida como supuesto, con este apartado como cota.
+**Conclusión del apartado.** La respuesta depende de **qué se cuenta**. Si se valora el margen de los
+clientes que **no** sustituyen (lente costo), el Modelo A **sigue conviniendo** incluso con
+sustitución muy alta, aunque el nivel óptimo se corre hacia ~850–1000 (el `CA = 1219` queda alto).
+Si solo importa que el cliente se vaya con **alguna** empanada (lente servicio), por encima de
+`α ≈ 0,95` **no hace falta stock dedicado de JyQ**. **Caveat de acoplamiento:** esa demanda sustituida
+**no desaparece**, recae en otros sabores — con sustitución alta el problema se mueve al **nivel del
+surtido (pooling)**, fuera del alcance de este estudio de un solo sabor.
 
 ## Etapa 10 — Documentación, conclusiones y recomendaciones
 
