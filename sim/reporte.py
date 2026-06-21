@@ -121,26 +121,29 @@ El costo unitario de transferencia (confidencial) se barre por sensibilidad.</di
 
 <h2>1. ¿Qué tan bien ordena hoy la sucursal?</h2>
 <div class="grid"><div>
-<p>Los pedidos son siempre múltiplos de 30 y muy variables. No siguen un order-up-to limpio
-(correlación pedido–stock {defacto['corr_todos']:+.2f} con todos), pero <b>de-facto apuntan a
-~380</b>: sin las {defacto['n_atipicos']} semanas atípicas, el objetivo implícito (stock+pedido)
-tiene <b>mediana {defacto['mediana_sin_atip']:.0f}</b> y la correlación pasa a
-{defacto['corr_sin_atip']:+.2f}. El problema no es el objetivo (~380 es razonable) sino la
-<b>inconsistencia</b>: al pedir "a ojo" entre 184 y 457, algunas semanas se quedan cortos y
-<b>pierden ventas</b> (a ${config.P_VENTA_PERDIDA:.0f} de margen c/u).</p>
+<p>Los pedidos son múltiplos de 30 y muy variables en cantidad, pero <b>de-facto mantienen un
+order-up-to ~{defacto['mediana_sin_atip']:.0f}</b>: sin las {defacto['n_atipicos']} semanas atípicas,
+el objetivo implícito (stock+pedido) tiene <b>mediana {defacto['mediana_sin_atip']:.0f}</b> y la
+correlación pedido–stock es {defacto['corr_sin_atip']:+.2f} (comportamiento order-up-to). Lo más
+importante: <b>Caprese nunca quebró stock</b> (stock diario mínimo 29) → <b>ventas = demanda</b>
+(dato limpio, sin censura) y servicio 100%. Por eso se modela el actual como un order-up-to a ese
+objetivo de-facto.</p>
 </div><div>{f_pmf}</div></div>
 
 <h2>2. Resultados ({n_replicas} réplicas, IC 95%)</h2>
 <table>{tabla}</table>
 <div class="grid"><div>{f_costo}</div><div>{f_curva}</div></div>
 <div class="dest"><b>Diferencia apareada (actual − Modelo A) = {dif['dif_media']:.0f} ±
-{dif['semi_ic']:.0f}</b> → {sig} (~{dif['dif_media']/act['costo_medio']*100:.0f}%). El ahorro
-viene de la <b>consistencia</b>: el Modelo A casi no pierde ventas (${mod['vp']:.0f} de venta
-perdida vs ${act['vp']:.0f} del actual). La curva muestra que el costo mínimo está en
-<b>~{s_opt}</b>, donde cae el CA canónico ({CA}); el de-facto ~380 está apenas por encima.</div>
+{dif['semi_ic']:.0f}</b> → {sig} (~{dif['dif_media']/act['costo_medio']*100:.0f}%). <b>Ambos dan
+100% de servicio</b> (0 quiebres, como la realidad); la diferencia es <b>solo capital
+inmovilizado</b>: el actual carga ~380 y el óptimo ~{s_opt}. La curva confirma el mínimo en
+<b>~{s_opt}</b>, donde cae el CA canónico ({CA}); el de-facto ~{defacto['mediana_sin_atip']:.0f}
+está <b>apenas por encima</b> → la práctica actual ya es near-óptima.</div>
 
 <h2>3. Validación contra la realidad</h2>
 <ul>
+<li><b>Ventas = demanda:</b> Caprese se eligió porque <b>nunca quiebra</b> (stock mínimo 29) → las
+ventas registradas son la demanda real, sin censura. Por eso el ajuste de demanda es válido.</li>
 <li><b>Demanda agregada:</b> ventas reales 5.926 vs simuladas ~5.918 (0,13%).</li>
 <li><b>Reconciliación semanal:</b> el stock cierra en
 <b>{rec['n_consistentes']}/{rec['n_semanas']} semanas</b> (leak medio {rec['leak_medio']:+.0f}):
@@ -149,11 +152,12 @@ enero</b>.</li>
 </ul>
 
 <h2>4. Conclusión</h2>
-<p>La práctica actual es <b>razonable</b> (apunta a ~380, cerca del óptimo ~{s_opt}). El valor de
-formalizar el Modelo A está en la <b>consistencia</b>: reemplazar el "a ojo" por <b>CA={CA}</b>
-ahorra ~{dif['dif_media']/act['costo_medio']*100:.0f}% (${dif['dif_media']:.0f}) eliminando las
-roturas de stock (venta perdida). El costo unitario de transferencia se deja como parámetro de
-sensibilidad.</p>
+<p>La simulación <b>valida</b> que la práctica actual es razonable: apunta a
+~{defacto['mediana_sin_atip']:.0f}, mantiene 100% de servicio y está <b>cerca del óptimo
+~{s_opt}</b>. El valor del Modelo A es <b>formalizar el "a ojo" en una regla principista y
+reproducible</b> (CA={CA}) que da el mismo servicio con ~{dif['dif_media']/act['costo_medio']*100:.0f}%
+menos capital inmovilizado (${dif['dif_media']:.0f}). El costo unitario de transferencia se deja
+como parámetro de sensibilidad.</p>
 </body></html>"""
     with open(ruta, "w", encoding="utf-8") as f:
         f.write(html)

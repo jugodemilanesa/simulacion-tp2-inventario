@@ -13,11 +13,11 @@ def cmd_comparacion(args):
     """Compara la situación actual (order-up-to ~380, errático) contra el Modelo A."""
     from sim.escenarios import correr_estudio
     est = correr_estudio(n_replicas=args.replicas)
-    CA = est["CA"]
-    print(f"CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA}")
-    fmt = "{:24}{:>10}{:>9}{:>10}{:>7}"
+    CA, obj = est["CA"], est["objetivo_actual"]
+    print(f"Objetivo de-facto actual ≈ {obj} | CA canónico (servicio {config.NIVEL_SERVICIO:.0%}) = {CA}")
+    fmt = "{:26}{:>10}{:>9}{:>10}{:>7}"
     print(fmt.format("escenario", "costo", "almac", "vtaPerd", "fill"))
-    for nm, k in [("Actual (de-facto ~380)", "actual"), (f"Modelo A (CA={CA})", "modelo_a")]:
+    for nm, k in [(f"Actual (order-up-to {obj})", "actual"), (f"Modelo A (CA={CA})", "modelo_a")]:
         r = est[k]
         print(fmt.format(nm, f"{r['costo_medio']:.0f}", f"{r['alm']:.0f}",
                          f"{r['vp']:.0f}", f"{r['fill']:.3f}"))
@@ -25,7 +25,7 @@ def cmd_comparacion(args):
     a = est["actual"]
     print(f"\nDiferencia apareada (actual − Modelo A) = {d['dif_media']:.0f} ±{d['semi_ic']:.0f} "
           f"-> {'SIGNIFICATIVA' if d['significativa'] else 'no significativa'} "
-          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%, sobre todo por venta perdida evitada)")
+          f"(~{d['dif_media']/a['costo_medio']*100:.0f}%, solo capital inmovilizado; ambos 100% servicio)")
 
 
 def cmd_reporte(args):

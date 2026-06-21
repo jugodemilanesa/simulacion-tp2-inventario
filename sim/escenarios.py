@@ -11,7 +11,7 @@ Los 2 escenarios que compara:
 from statistics import mean, median, pstdev
 import config
 from sim.dataio import cargar_pedidos, cargar_stock_inicial
-from sim.politicas import order_up_to, objetivo_ruidoso, construir_pmf
+from sim.politicas import order_up_to, construir_pmf
 from sim.nivel_objetivo import nivel_objetivo_canonico
 from sim.comparacion import correr_escenario, resumen, diferencia_apareada
 
@@ -43,11 +43,12 @@ def objetivo_defacto(pedidos, umbral_atipico=500):
 
 
 def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500):
-    """Compara la situación actual (order-up-to ruidoso hacia el objetivo de-facto)
-    contra el Modelo A canónico.
+    """Compara la situación actual contra el Modelo A canónico.
 
-    Los objetivos atípicos (picos de fiestas + el ajuste de inventario de enero) se
-    excluyen de la distribución del actual por defecto.
+    La situación actual se modela como un **order-up-to al objetivo de-facto** (la
+    mediana del nivel que de hecho mantiene la sucursal, ~380, sin atípicos). Como
+    Caprese nunca quebró stock (ventas = demanda), este modelo reproduce el 100% de
+    servicio real; el Modelo A optimiza el nivel objetivo (CA de fórmula).
     """
     h = config.H_ALMACEN if h is None else h
     p = config.P_VENTA_PERDIDA if p is None else p
@@ -57,18 +58,17 @@ def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipic
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
     pmf = construir_pmf([q for _, q, _ in pedidos])       # PMF de cantidades (para la figura)
     defacto = objetivo_defacto(pedidos, umbral_atipico)
-    objetivos_norm = [o for o in defacto["objetivos"] if o <= umbral_atipico]
-    pmf_obj = construir_pmf(objetivos_norm)               # objetivos sin atípicos
+    objetivo_actual = round(defacto["mediana_sin_atip"])  # nivel de-facto (~383)
     CA = nivel_objetivo_canonico() if ca is None else ca
 
-    def corr(construir):
-        return correr_escenario(construir, n_replicas, stock0, h, p, K)
+    def corr(s):
+        return correr_escenario(lambda u: order_up_to(s), n_replicas, stock0, h, p, K)
 
-    act = corr(lambda u: objetivo_ruidoso(u, pmf_obj))    # actual de-facto ~380, errático
-    mod = corr(lambda u: order_up_to(CA))
+    act = corr(objetivo_actual)
+    mod = corr(CA)
 
     return {
-        "CA": CA, "n_replicas": n_replicas, "h": h,
+        "CA": CA, "objetivo_actual": objetivo_actual, "n_replicas": n_replicas, "h": h,
         "actual": resumen(*act), "modelo_a": resumen(*mod),
         "dif": diferencia_apareada(act[0], mod[0]),
         "pmf": pmf, "pedidos": pedidos, "stock_inicial": stock0, "defacto": defacto,

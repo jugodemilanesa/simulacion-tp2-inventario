@@ -1,6 +1,7 @@
+from statistics import median
 from sim.experimento import barrido
 from sim.comparacion import correr_escenario, resumen
-from sim.politicas import order_up_to, objetivo_ruidoso, construir_pmf
+from sim.politicas import order_up_to
 from sim.nivel_objetivo import nivel_objetivo_canonico
 from sim.dataio import cargar_pedidos, cargar_stock_inicial
 import config
@@ -24,13 +25,13 @@ def sensibilidad_costo_unitario(costos_unitarios, n_replicas=20):
     """
     pedidos = cargar_pedidos("data/pedidos_reales.csv")
     stock0 = cargar_stock_inicial("data/stock_inicial.txt")
-    pmf_obj = construir_pmf([o for o in (s + q for _, q, s in pedidos) if o <= 500])
+    obj_actual = round(median([s + q for _, q, s in pedidos if s + q <= 500]))  # de-facto ~383
     CA = nivel_objetivo_canonico()
     h, K = config.H_ALMACEN, config.K_PEDIDO
     out = {}
     for c in costos_unitarios:
         p = config.PRECIO_VENTA - c
-        act = correr_escenario(lambda u: objetivo_ruidoso(u, pmf_obj), n_replicas, stock0, h, p, K)
+        act = correr_escenario(lambda u: order_up_to(obj_actual), n_replicas, stock0, h, p, K)
         mod = correr_escenario(lambda u: order_up_to(CA), n_replicas, stock0, h, p, K)
         out[c] = {"actual": resumen(*act)["costo_medio"],
                   "modelo_a": resumen(*mod)["costo_medio"]}
