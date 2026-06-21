@@ -7,7 +7,7 @@ import config
 from sim.experimento import (barrido, piloto_por_nivel, calcular_n_por_nivel)
 from sim.dataio import exportar_barrido, cargar_ventas, cargar_stock_inicial, cargar_pedidos
 from sim.sensibilidad import (optimo_por_ratio, sensibilidad_costo_unitario,
-                              sensibilidad_alpha)
+                              sensibilidad_alpha, sensibilidad_servicio)
 
 
 def cmd_comparacion(args):
@@ -69,6 +69,16 @@ def cmd_sensibilidad(args):
         print(f"  α={a:.2f} (p_eff=${v['p_eff']:5.0f}) -> S*={v['S_opt']:4d} "
               f"fill {v['fill_opt']:.3f} | actual={v['actual']:.0f} "
               f"ModeloA={v['modelo_a']:.0f} | ahorro {v['ahorro_pct']:3.0f}% (sig {sig})")
+
+    print(f"\nModelo A por RESTRICCIÓN DE SERVICIO (σ=0.95; α relaja el fill propio):")
+    print("  (ref: actual de-facto=785 | cost-based CA≈1219; acá el objetivo es h+K mínimo a σ)")
+    serv = sensibilidad_servicio(0.95, [0.0, 0.10, 0.19, 0.25, 0.50, 0.75], n_replicas=15)
+    for a, v in sorted(serv.items()):
+        cumple = "sí" if v["actual_cumple"] else "NO"
+        alc = "" if v["alcanzado"] else " (no alcanza)"
+        print(f"  α={a:.2f} fill_req={v['fill_requerido']:.3f} -> S_serv={v['S_serv']:4d}{alc} "
+              f"fill={v['fill_logrado']:.3f} costo h+K={v['costo_hk']:8.0f} | "
+              f"actual-cliente={v['serv_cliente_actual']:.3f} (cumple {cumple})")
 
 
 def cmd_experimento(args):
