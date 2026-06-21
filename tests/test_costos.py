@@ -21,3 +21,4 @@ def test_metricas():
     assert abs(m["fill_rate"] - 0.9) < 1e-9
     assert abs(m["pct_dias_sin_quiebre"] - 27/30) < 1e-9
     assert m["sobrante_prom"] == 10.0
+    assert m["sobrante_max"] == 15

@@ -1,5 +1,13 @@
 from datetime import date
 from sim.dataio import cargar_ventas, exportar_barrido
+from sim.dataio import cargar_pedidos
+
+
+def test_cargar_pedidos(tmp_path):
+    p = tmp_path / "ped.csv"
+    p.write_text("fecha_lunes,cantidad,stock_ese_dia\n2025-08-18,150,253\n")
+    datos = cargar_pedidos(str(p))
+    assert datos == [(date(2025, 8, 18), 150, 253)]
 
 
 def test_cargar_ventas(tmp_path):

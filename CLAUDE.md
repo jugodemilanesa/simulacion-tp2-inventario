@@ -6,19 +6,23 @@ Grupo "Farming Simulator 2008". Continúa el caso del TP1.
 ## Qué es
 
 Estudio de simulación de un sistema de **inventario de empanadas de Caprese** en una sucursal de
-"Central de Pizzas y Empanadas" (Resistencia). El local pide stock una vez por semana y le sobran
-empanadas de baja rotación cuando llega el siguiente pedido (el freezer es limitado → costo de
-oportunidad). Objetivo: encontrar el **nivel objetivo de stock `S` (order-up-to)** que **minimiza el
-costo total** (almacenamiento + venta perdida + pedido).
+"Central de Pizzas y Empanadas" (Resistencia). El local pide stock una vez por semana "a ojo" de
+forma inconsistente, lo que le genera roturas de stock (ventas perdidas). **Objetivo (replanteado a
+pedido del profesor):** analizar la **situación actual** de
+reposición (heurística semanal "a ojo", que no sigue ningún modelo conocido) y compararla, con
+intervalos de confianza, contra el **Modelo A canónico** (Pedido Variable, Momento Fijo / order-up-to
+a un nivel `CA`). El barrido de `S` quedó como soporte exploratorio.
 
 ## Documentos clave
 
-- **Diseño (spec):** `docs/superpowers/specs/2026-06-17-simulacion-tp2-diseno.md` — modelo, costos, experimento.
-- **Plan de implementación:** `docs/superpowers/plans/2026-06-17-simulacion-tp2.md` — 10 tareas TDD con código y tests.
-- **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf` (exige desarrollar las 10 etapas de un estudio de simulación).
-- **Doc de entrega (vivo):** `docs/UTN-Simulación-TPI1-Grupo_Farming Simulator 2008.md` (TP1 + sección "ENTREGA 2").
-- **Doc final consolidado:** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2, listo para entregar).
-- **Bibliografía extractada:** `bibliografia/extractos/` (Cap.1 metodología y Cap.4 verif/validación, prosa limpia; Cap.2/3 con fórmulas degradadas por la extracción).
+- **Diseño (spec) vigente:** `docs/superpowers/specs/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
+- **Plan de implementación vigente:** `docs/superpowers/plans/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
+- **Doc final (entregable académico):** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2).
+- **README (explicación simple para cualquiera):** `README.md`.
+- **Mapa técnico del código:** `docs/ARQUITECTURA.md`.
+- **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf`.
+- **Bibliografía de la cátedra (modelos de inventario):** `bibliografia/Ejemplo Inventario PV MF.xlsx` (Modelo A resuelto + metodología de IC), `bibliografia/*evento a evento*`.
+- **Spec/plan del enfoque ANTERIOR (histórico):** `docs/superpowers/{specs,plans}/2026-06-17-*`.
 
 Convención de carpetas: **`docs/` = solo producción del grupo** (entregables, borradores,
 diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extractos).
@@ -29,13 +33,15 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
   (es caro para algo simple). Agrupar varias tareas, ejecutarlas, y parar para que el grupo revise.
 - Código y comentarios **en español** (dominio del TP).
 - **Reproducibilidad total:** ninguna aleatoriedad sin semilla; todo deriva de `SEMILLA_BASE`.
+- **Commits SIN trailer de co-autoría** (nada de `Co-Authored-By`). Mensajes limpios, en español.
 
 ## Tooling
 
 - **Python 3, solo stdlib** para el motor (no hay `pip` en el entorno → sin numpy/pandas).
 - `pytest` y `matplotlib` se instalan por apt: `apt-get install -y python3-pytest python3-matplotlib`.
 - Tests: `python3 -m pytest -v`
-- Correr: `python3 run.py experimento` | `python3 run.py validacion` | `python3 run.py sensibilidad`
+- Datos: `python3 preparar_datos.py` (Excel → CSV en `data/`).
+- Correr: `python3 run.py comparacion` (actual vs Modelo A) | `reporte` (HTML) | `validacion` | `sensibilidad` | `experimento` (barrido de soporte).
 
 ## Decisiones del modelo (no rediscutir salvo pedido)
 
@@ -43,8 +49,14 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
 - Política: revisión periódica semanal, pedido los **lunes** = `máx(0, S − stock)`; recepción en `t+demora`.
 - **Venta perdida** (no backorder): venta = mín(demanda, stock).
 - Demanda L–V ~ Fisk(c=6.16, β=35.9, loc=−13.3); S–D ~ Fisk(c=5.48, β=27.1, loc=−4.4); demora ~ Uniforme discreta {3,4}. (Ajustes del TP1, no recalcular.)
-- Objetivo: **minimizar costo total** = `h·Σstock + p·Σperdidas + K·nº_pedidos`. Costos representativos + sensibilidad en la razón `p/h`.
-- **CRN** entre escenarios; **N réplicas** por intervalo de confianza (semi-amplitud relativa ≤ 5%, 95%).
+- Costo total = `h·Σstock + p·Σperdidas + K·nº_pedidos`.
+- **Costos de FRANQUICIA anclados al PVP** (la sucursal revende, no fabrica; compra al central): `PRECIO_VENTA=1450`, `COSTO_UNITARIO=800` (transferencia, ~55% PVP), `P_VENTA_PERDIDA=PVP−c=650` (margen perdido por quiebre), `H_ALMACEN=0.66` (capital, i·c/365), `K_PEDIDO=3000`. El costo unitario es la perilla de sensibilidad.
+- **El freezer NO es un factor** del estudio: con el stock de todos los sabores se vio que Caprese es ~7% del freezer y casi nunca está lleno → no es restricción. Sin descarte/capacidad. El foco es **ventas + el modelo de inventario**.
+- **Caprese se eligió porque NUNCA quiebra stock** (stock diario mín 29) → `ventas = demanda` (dato **no censurado**, `venta = mín(demanda, stock)` coinciden si hay stock). Por eso el ajuste de demanda es válido y el modelo **no debe generar ventas perdidas**. Los sabores que sí quiebran tienen demanda censurada → no se modelan.
+- **Validación:** ventas=demanda (sin censura) + demanda agregada (0,13%) + **reconciliación semanal** (29/33 semanas el stock cierra; la anomalía de enero es un ajuste de inventario).
+- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L}+z·σ_{T+L}` con servicio **99%** (p/h≈985) → **CA=339**. Situación actual = **order-up-to FIEL al objetivo de-facto** (mediana 383); reproduce el 0-quiebres real (fill 1,000).
+- **Conclusión = validar + afinar:** la práctica actual es **near-óptima** (apunta a ~383, 100% servicio). El Modelo A la **formaliza** en una regla principista (CA=339) que da igual servicio con **~4% menos capital** ($5.933, **solo almacenamiento**; ambos 100% servicio). NO hay ahorro por desperdicio ni por roturas.
+- **CRN** entre escenarios; **diferencia apareada** para comparar (la comparación estadísticamente correcta). IC 95% como el Excel de la cátedra.
 - Las **pruebas de números pseudoaleatorios ya las tiene el grupo en Excel** → no implementarlas.
 - **No se usa ProModel** para simular (el libro es solo referencia metodológica).
 

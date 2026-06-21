@@ -105,6 +105,24 @@ def demoras(path="data/DatosDemora.xlsx"):
     return out
 
 
+def pedidos_semanales(path="data/Pedidos_Capresse.xlsx"):
+    """Lista [(fecha_lunes, cantidad_pedida, stock_ese_dia)] ordenada.
+
+    Columnas (0-based): 0=fecha (serial), 1=cantidad pedida, 3=stock ese día.
+    """
+    filas = leer_hoja(path, "xl/worksheets/sheet1.xml")
+    out = []
+    for fi in sorted(filas):
+        if fi == 1:                      # encabezado
+            continue
+        f, q, s = filas[fi].get(0), filas[fi].get(1), filas[fi].get(3)
+        if f and q not in (None, ""):
+            out.append((_serial(f), int(float(q)),
+                        int(float(s)) if s not in (None, "") else 0))
+    out.sort()
+    return out
+
+
 def main():
     ventas = ventas_diarias()
     with open("data/ventas_reales.csv", "w", newline="", encoding="utf-8") as fo:
@@ -123,6 +141,14 @@ def main():
     s0 = stock_inicial(ventas)
     with open("data/stock_inicial.txt", "w", encoding="utf-8") as fo:
         fo.write(f"{s0}\n")
+
+    ped = pedidos_semanales()
+    with open("data/pedidos_reales.csv", "w", newline="", encoding="utf-8") as fo:
+        w = csv.writer(fo)
+        w.writerow(["fecha_lunes", "cantidad", "stock_ese_dia"])
+        for d, q, s in ped:
+            w.writerow([d.isoformat(), q, s])
+    print(f"data/pedidos_reales.csv -> {len(ped)} filas")
     print(f"data/ventas_reales.csv  -> {len(ventas)} filas "
           f"({ventas[0][0]} a {ventas[-1][0]})")
     print(f"data/demoras_reales.csv -> {len(dem)} filas")
