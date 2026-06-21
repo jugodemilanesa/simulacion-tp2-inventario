@@ -52,9 +52,10 @@ diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extr
 - Costo total = `h·Σstock + p·Σperdidas + K·nº_pedidos`.
 - **Costos de FRANQUICIA anclados al PVP** (la sucursal revende, no fabrica; compra al central): `PRECIO_VENTA=1450`, `COSTO_UNITARIO=800` (transferencia, ~55% PVP), `P_VENTA_PERDIDA=PVP−c=650` (margen perdido por quiebre), `H_ALMACEN=0.66` (capital, i·c/365), `K_PEDIDO=3000`. El costo unitario es la perilla de sensibilidad.
 - **El freezer NO es un factor** del estudio: con el stock de todos los sabores se vio que Caprese es ~7% del freezer y casi nunca está lleno → no es restricción. Sin descarte/capacidad. El foco es **ventas + el modelo de inventario**.
-- **Validación:** demanda agregada (0,13%) + **reconciliación semanal** (29/33 semanas el stock cierra, leak≈0; la anomalía de enero es un ajuste de inventario).
-- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L}+z·σ_{T+L}` con servicio **99%** (p/h≈985) → **CA=339**. Situación actual = **order-up-to ruidoso hacia ~380** (de-facto: mediana 383, corr −0,46 sin atípicos).
-- **Conclusión = validar + afinar:** la práctica actual es razonable; el Modelo A aporta **consistencia** → ~22% de ahorro, **enteramente por venta perdida evitada** (la operación errática se queda corta y rompe stock).
+- **Caprese se eligió porque NUNCA quiebra stock** (stock diario mín 29) → `ventas = demanda` (dato **no censurado**, `venta = mín(demanda, stock)` coinciden si hay stock). Por eso el ajuste de demanda es válido y el modelo **no debe generar ventas perdidas**. Los sabores que sí quiebran tienen demanda censurada → no se modelan.
+- **Validación:** ventas=demanda (sin censura) + demanda agregada (0,13%) + **reconciliación semanal** (29/33 semanas el stock cierra; la anomalía de enero es un ajuste de inventario).
+- **Modelo A canónico:** order-up-to `Q=máx(0, CA−stock)`; `CA = μ_{T+L}+z·σ_{T+L}` con servicio **99%** (p/h≈985) → **CA=339**. Situación actual = **order-up-to FIEL al objetivo de-facto** (mediana 383); reproduce el 0-quiebres real (fill 1,000).
+- **Conclusión = validar + afinar:** la práctica actual es **near-óptima** (apunta a ~383, 100% servicio). El Modelo A la **formaliza** en una regla principista (CA=339) que da igual servicio con **~4% menos capital** ($5.933, **solo almacenamiento**; ambos 100% servicio). NO hay ahorro por desperdicio ni por roturas.
 - **CRN** entre escenarios; **diferencia apareada** para comparar (la comparación estadísticamente correcta). IC 95% como el Excel de la cátedra.
 - Las **pruebas de números pseudoaleatorios ya las tiene el grupo en Excel** → no implementarlas.
 - **No se usa ProModel** para simular (el libro es solo referencia metodológica).

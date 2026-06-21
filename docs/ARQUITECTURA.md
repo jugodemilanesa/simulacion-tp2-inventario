@@ -61,10 +61,10 @@ Ideas que definen la arquitectura:
 | `sim/politicas.py` | Fábricas de políticas de pedido (inyectables al motor). | `order_up_to(CA)`, `traza(pedidos)`, `objetivo_ruidoso(uniformes, pmf_objetivos)`, `empirica(uniformes, pmf)`, `construir_pmf(cantidades)`, `muestrear_pmf(u, pmf)` | `collections` |
 | `sim/nivel_objetivo.py` | Calcula el CA canónico del Modelo A por fórmula. | `nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None, semilla=None) -> int`, `momentos_diarios(semilla)` | `demanda`, `rng`, `config`, `statistics.NormalDist` |
 | `sim/comparacion.py` | Corre escenarios con CRN, resume con IC y compara apareado. | `correr_escenario(construir_politica, n_replicas, stock_inicial, h, p, K) -> (costos_tot, filas)`, `resumen(costos_tot, filas)`, `diferencia_apareada(costos_a, costos_b)` | `modelo`, `rng`, `costos`, `calendario`, `experimento._t`, `config` |
-| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual) para CLI y reporte; caracteriza el objetivo implícito real. | `correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `actual`, `modelo_a`, `dif`, `defacto`, `h`, `CA`, `pmf`, `pedidos`, `stock_inicial`, `n_replicas`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
+| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual) para CLI y reporte; caracteriza el objetivo implícito real. Corre **dos `order_up_to`**: el actual (objetivo de-facto ~383 = `round(defacto["mediana_sin_atip"])`) y el Modelo A (CA de fórmula). | `correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `CA`, **`objetivo_actual`**, `n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`, `stock_inicial`, `defacto`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
 | `sim/validacion.py` | Valida el modelo contra la realidad. **Validación principal: reconciliación semanal** (el stock cierra). Demanda agregada y trayectoria de stock quedan como diagnóstico secundario. | `reconciliar_semanal(pedidos, ventas, umbral=80) -> dict` (leaks, n_consistentes, anomalías), `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30)` | `modelo`, `rng`, `politicas`, `calendario`, `config`, `statistics` |
 | `sim/experimento.py` | Barrido de niveles S: piloto, dimensionamiento de N, barrido final, IC. | `correr_replicas(S, n, h, p, K, stock_inicial=None)`, `piloto_por_nivel(...)`, `calcular_n(...)`, `calcular_n_por_nivel(...)`, `barrido(...)`, `_t(gl, confianza)` | `modelo`, `rng`, `costos`, `calendario`, `config` |
-| `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; brecha actual vs Modelo A según el costo unitario de transferencia. | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_costo_unitario(costos_unitarios, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
+| `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; brecha actual vs Modelo A según el costo unitario de transferencia. El actual también es un `order_up_to` al objetivo de-facto (~383). | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_costo_unitario(costos_unitarios, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
 | `sim/reporte.py` | Genera reporte HTML autocontenido con figuras embebidas (base64). | `generar_html(ruta="results/reporte.html", n_replicas=50) -> ruta` | `escenarios`, `validacion`, `sensibilidad`, `matplotlib`, `config` |
 | `sim/dataio.py` | Carga CSV de entrada y exporta el barrido. | `cargar_ventas`, `cargar_demoras`, `cargar_pedidos`, `cargar_stock_inicial`, `exportar_barrido(res, path)` | `csv`, `datetime` |
 | `preparar_datos.py` | Convierte los Excel de la sucursal a los CSV/TXT de entrada (parsea .xlsx con zipfile+ElementTree, solo stdlib). | `main()`, `leer_hoja`, `ventas_diarias`, `stock_inicial`, `demoras`, `pedidos_semanales` | `zipfile`, `xml`, `csv`, `datetime` |
@@ -110,23 +110,27 @@ La conversión a $ y métricas la hace después `sim/costos.py`.
 Esto es lo que desacopla el motor de los modelos de reposición. Cada fábrica
 devuelve un callable con la firma uniforme `politica(I, idx) -> Q`:
 
-- **`order_up_to(CA)`** — Modelo A (Pedido Variable, Momento Fijo): `máx(0, CA − I)`.
+- **`order_up_to(CA)`** — `máx(0, CA − I)`. **Es la única política que usa el estudio
+  base.** Se instancia **dos veces**: una al **objetivo de-facto** (~383, situación
+  actual) y otra al **CA de fórmula** (Modelo A). El motor por sí solo no distingue
+  "actual" de "Modelo A": ambos son el mismo callable order-up-to con distinto nivel.
 - **`traza(pedidos)`** — situación actual *trace-driven*: reemite el pedido real
-  histórico `pedidos[idx]` (el más fiel; valida la dinámica observada).
-- **`objetivo_ruidoso(uniformes, pmf_objetivos)`** — **escenario del actual** (clave
-  `actual` en `correr_estudio`): order-up-to *ruidoso*. Cada semana sortea un nivel
-  objetivo de la PMF empírica de los objetivos reales (`stock + pedido`) **excluyendo
-  los atípicos** (≤ `umbral_atipico`: picos de fiestas + el ajuste de inventario de
-  enero) y pide la diferencia `máx(0, objetivo − I)`. Modela la situación actual
-  estocástica respetando que la sucursal de-facto apunta a un nivel (~380) con
-  variabilidad. Permite réplicas independientes e IC.
+  histórico `pedidos[idx]` (el más fiel; valida la dinámica observada). Función de
+  librería; **no se usa en el caso base** (sí en `validacion.validar_trayectoria_stock`).
+- **`objetivo_ruidoso(uniformes, pmf_objetivos)`** — order-up-to *ruidoso*: cada semana
+  sortea un nivel objetivo de la PMF empírica de los objetivos reales (`stock + pedido`)
+  y pide `máx(0, objetivo − I)`. Opción de librería que modelaba el actual como
+  estocástico, pero **el estudio base ya NO la usa**: el actual se modela como
+  `order_up_to` determinista al objetivo de-facto (~383), porque Caprese nunca quebró
+  (ventas = demanda) y el modelo no debe inventar quiebres.
 - **`empirica(uniformes, pmf)`** — variante *"stress"*: muestrea la **cantidad**
-  pedida de la PMF empírica, independiente del stock a mano. Al ignorar la estructura
-  order-up-to (no se ajusta al stock disponible) es más extrema; se conserva como
-  contraste, no se usa en el caso base.
+  pedida de la PMF empírica, independiente del stock a mano. Opción de librería de
+  contraste; **no se usa en el caso base**.
 
 Auxiliares: `construir_pmf(cantidades)` arma `[(valor, prob)]` ordenada;
-`muestrear_pmf(u, pmf)` aplica transformada inversa sobre la acumulada.
+`muestrear_pmf(u, pmf)` aplica transformada inversa sobre la acumulada. `construir_pmf`
+sí lo usa `escenarios.py`, pero solo para **la figura** del reporte (no para emitir
+pedidos).
 
 Gracias a esta indirección, agregar un nuevo modelo de reposición **no toca el
 motor**: se escribe una fábrica acá y se la inyecta.
@@ -185,17 +189,22 @@ CA redondeado (entero).
   la diferencia es chica y el IC es **mucho más preciso** que comparar los dos IC
   marginales por separado. `significativa` = el IC de la diferencia no contiene 0.
 
-`sim/escenarios.py:correr_estudio` arma con esto **dos escenarios apareados**:
-`actual` (situación de-facto ~380, construida con **`objetivo_ruidoso(u, pmf_obj)`**)
-y `modelo_a` (order-up-to al CA de fórmula). Calcula la `dif` apareada
-(`actual − modelo_a`) y devuelve el dict que consumen tanto el CLI (`cmd_comparacion`)
-como el reporte HTML — garantiza que ambos muestren exactamente los mismos números.
-Claves del dict: **`actual`, `modelo_a`, `dif`, `defacto`, `h`, `CA`, `pmf`, `pedidos`,
-`stock_inicial`, `n_replicas`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`).
-Antes de correr, `objetivo_defacto(pedidos, umbral_atipico)` caracteriza el objetivo
-implícito real (mediana/media/desvío con y sin atípicos, nº de atípicos, y correlación
-pedido-stock — ~−0,46 sin atípicos); su salida queda en la clave **`defacto`** y
-alimenta la PMF de objetivos (que excluye los atípicos > umbral) y el reporte.
+`sim/escenarios.py:correr_estudio` arma con esto **dos escenarios apareados, ambos
+`order_up_to`**: `actual` (order-up-to al objetivo de-facto `objetivo_actual` =
+`round(defacto["mediana_sin_atip"])` ≈ 383) y `modelo_a` (order-up-to al CA de fórmula
+= 339). Calcula la `dif` apareada (`actual − modelo_a`) y devuelve el dict que consumen
+tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos muestren
+exactamente los mismos números. Claves del dict: **`CA`, `objetivo_actual`,
+`n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`, `stock_inicial`,
+`defacto`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`, ni la PMF de objetivos
+ruidosos). Como ambos son order-up-to al 100% de servicio (Caprese nunca quebró), la
+brecha es **solo capital inmovilizado**: mantener ~383 cuesta más almacenamiento que el
+CA óptimo 339 sin perder ventas. Antes de correr, `objetivo_defacto(pedidos,
+umbral_atipico)` caracteriza el objetivo implícito real (mediana/media/desvío con y sin
+atípicos, nº de atípicos, y correlación pedido-stock — ~−0,46 sin atípicos); su salida
+queda en la clave **`defacto`** y de ahí sale el nivel de-facto (`mediana_sin_atip`) y
+los números del reporte. La `pmf` que se devuelve es la PMF de **cantidades** pedidas,
+solo para la figura.
 
 ---
 
@@ -249,8 +258,8 @@ Dos parámetros quedan abiertos a **sensibilidad**:
 | Quiero… | Archivo |
 |---|---|
 | Cambiar un parámetro (semilla, horizonte, costos, niveles S, nivel de servicio) | `config.py` |
-| Agregar una **nueva política de pedido** | `sim/politicas.py` (nueva fábrica `(I, idx)->Q`, p.ej. `objetivo_ruidoso`); inyectarla en `sim/escenarios.py` |
-| Cambiar cómo se **caracteriza el objetivo de-facto** del actual (mediana/desvío/corr) | `sim/escenarios.py:objetivo_defacto` (alimenta `objetivo_ruidoso` y la clave `defacto`) |
+| Agregar una **nueva política de pedido** | `sim/politicas.py` (nueva fábrica `(I, idx)->Q`); inyectarla en `sim/escenarios.py`. El caso base usa solo `order_up_to`; `objetivo_ruidoso`/`empirica`/`traza` quedan como opciones de librería |
+| Cambiar el **nivel de-facto del actual** o cómo se caracteriza (mediana/desvío/corr) | `sim/escenarios.py:objetivo_defacto` (define `mediana_sin_atip`, de donde sale `objetivo_actual`) y la línea `objetivo_actual = round(defacto["mediana_sin_atip"])` en `correr_estudio` |
 | Cambiar/agregar una **métrica o componente de costo** | `sim/costos.py` (y `EstadisticasReplica` en `sim/modelo.py` si requiere un acumulador nuevo) |
 | Cambiar la distribución de demanda o de demora | `sim/demanda.py` / `sim/modelo.py:_demora` (+ parámetros en `config.py`) |
 | Agregar un **nuevo escenario** al estudio | `sim/escenarios.py:correr_estudio` |
@@ -275,7 +284,7 @@ python3 preparar_datos.py
 Comandos del CLI (`run.py`):
 
 ```bash
-python3 run.py comparacion [--replicas N]   # Actual (de-facto ~380) vs Modelo A; diferencia apareada
+python3 run.py comparacion [--replicas N]   # Actual (order-up-to de-facto ~383) vs Modelo A (CA=339); diferencia apareada
 python3 run.py reporte      [--replicas N]   # genera results/reporte.html
 python3 run.py validacion                    # reconciliación semanal (stock cierra) + demanda agregada
 python3 run.py sensibilidad                  # S óptimo por razón p/h; brecha actual vs Modelo A según costo unitario
