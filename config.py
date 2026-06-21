@@ -16,14 +16,25 @@ DEMORA_MIN, DEMORA_MAX = 3, 4
 
 # ── Política de reposición (Modelo A: Pedido Variable, Momento Fijo) ─
 PERIODO_REVISION_DIAS = 7     # se pide una vez por semana (lunes)
-NIVEL_SERVICIO = 0.99         # CA = μ_{T+L} + z·σ_{T+L}; 99% porque p/h≈985 (óptimo alto)
+# Nivel de servicio: ya NO es un 99% fijo. El servicio óptimo es endógeno (ratio crítico
+# newsvendor CR = p/(p+h·T) en nivel_objetivo_canonico). Esta constante queda solo como
+# override opcional / referencia para los tests.
+NIVEL_SERVICIO = 0.99
+# Nivel objetivo adoptado para el Modelo A = óptimo de costo por SIMULACIÓN a h=H_ALMACEN
+# (barrido reproducible en `run.py experimento`: plateau 260–300, mínimo en 280). La fórmula
+# del ratio crítico corrobora la dirección (≈309); la simulación la refina por venta perdida.
+CA_MODELO_A = 280
 
 # ── Costos (anclados al precio de venta; la sucursal es FRANQUICIA) ──
 # La sucursal NO fabrica: le compra la empanada terminada al proveedor central a
 # un precio de transferencia y la revende. Todo deriva de PRECIO_VENTA y COSTO_UNITARIO.
 PRECIO_VENTA = 1450.0                       # $ por empanada (PVP)
 COSTO_UNITARIO = 800.0                      # $ transferencia que paga al central (~55% PVP)
-H_ALMACEN = 0.66                            # $/emp·día ≈ i·c/365 (tasa mantenim. i≈0.30)
+H_CAPITAL = 0.66                            # solo capital inmovilizado ≈ i·c/365 (i≈0.30)
+# Costo de mantenimiento OPERATIVO adoptado = capital + costo SOMBRA de oportunidad de surtido:
+# el capital metido en Caprese sobrante podría rotar en un sabor de mayor salida. Tasa implícita
+# i = h·365/c ≈ 300%/año. La sensibilidad (anclada a H_CAPITAL) justifica este valor.
+H_ALMACEN = 6.6
 P_VENTA_PERDIDA = PRECIO_VENTA - COSTO_UNITARIO   # margen perdido por quiebre = 650
 K_PEDIDO = 3000.0                           # $ fijo por emitir/recibir un pedido
 
@@ -32,7 +43,7 @@ STOCK_INICIAL_DEFAULT = 380   # se reemplaza por el real (367) en validación
 S_ACTUAL = 380                # referencia histórica "a ojo"
 
 # ── Experimento de soporte (barrido de niveles) ─────────────────────
-S_NIVELES = list(range(240, 421, 20))   # 240,260,...,420
+S_NIVELES = list(range(240, 421, 10))   # 240,250,...,420 (paso fino para el óptimo)
 PILOTO_REPLICAS = 10
 PRECISION_REL = 0.05          # semi-amplitud relativa objetivo del IC
 CONFIANZA = 0.95

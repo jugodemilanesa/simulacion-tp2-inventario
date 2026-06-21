@@ -94,9 +94,9 @@ de la cátedra (revisión periódica / *order-up-to*), para evaluar si conviene 
 práctica actual. *(El enunciado original buscaba "el `S` óptimo"; tras la revisión de la
 cátedra — Parte II §1 — el objetivo se reorientó a **validar y afinar** la práctica real
 contra un modelo de referencia: la gerente ya apunta de facto a un nivel ≈ 383 con 100 % de
-servicio, cerca del óptimo de costo (≈ 320–340), de modo que el aporte del modelo canónico es
-**formalizar el "a ojo" en una regla principista que da el mismo servicio con menos capital
-inmovilizado**, no corregir un desvío grueso ni evitar roturas.)*
+servicio. El estudio muestra un **trade-off servicio↔costo**: con servicio pleno el ≈ 383 es
+near-óptimo, pero valuando el capital a su costo de oportunidad de surtido el óptimo baja a
+≈ 280, liberando ≈ 26 % de costo a cambio de resignar ≈ 1 % de servicio.)*
 
 ## 2. Detalles del sistema
 
@@ -272,17 +272,20 @@ Ese objetivo ≈ 383 es **alto a propósito**: es lo que produce el **100 % de s
 observado (el stock nunca baja de 29). Todos los pedidos son, además, **múltiplos de 30** (se
 piensa en cajas).
 
-**Lectura.** La operación actual es un ***order-up-to* de facto** al objetivo ≈ 383. Es una
-práctica **razonable y near-óptima**: da 100 % de servicio y queda cerca del óptimo de costo
-(≈ 320–340). El valor de adoptar un modelo canónico es **formalizar el "a ojo" en una regla
-principista** que dé el **mismo** servicio con **menos capital inmovilizado** — no corregir un
-desvío grueso ni evitar roturas (no las hay).
+**Lectura.** La operación actual es un ***order-up-to* de facto** al objetivo ≈ 383. **Bajo el
+objetivo declarado del negocio — nunca quebrar (la razón por la que se eligió Caprese) — la
+práctica es near-óptima:** da 100 % de servicio y el nivel que garantiza 0 quiebres es ≈ 390,
+de modo que el ≈ 383 actual está prácticamente en el nivel más magro compatible con servicio
+pleno. Ahora bien, **si el capital inmovilizado se valúa a su costo de oportunidad** (no solo
+el costo financiero, sino el de *surtido*: esa plata podría rotar en un sabor de mayor salida),
+aparece un **trade-off servicio↔costo**: resignando ≈ 1 % de servicio se puede operar mucho más
+magro. El estudio cuantifica ambas lecturas (Etapa 8–9).
 
 **Cómo se modela la situación actual.** Se modela **fiel a la realidad** como un
 ***order-up-to* al objetivo de-facto ≈ 383**: cada lunes se pide `máx(0, 383 − stock)`. Así el
 escenario reproduce el comportamiento real — **0 quiebres, 0 ventas perdidas, fill rate
-1,000** — y el contraste con el **Modelo A `CA = 339`** mide cuánto capital inmovilizado se
-recorta a igual servicio.
+1,000** — y el contraste con el **Modelo A** (nivel objetivo de costo mínimo por simulación)
+mide el costo del colchón de servicio pleno.
 
 **Los dos modelos canónicos de inventario** (bibliografía de la cátedra, planilla
 *"Ejemplo Inventario PV MF"*):
@@ -381,8 +384,9 @@ Implementado en **Python 3 (solo biblioteca estándar)** por restricción del en
   **CRN** entre escenarios.
 - `sim/calendario.py` — clasificación L–V / S–D y detección de lunes.
 - `sim/politicas.py` — políticas de reposición: *order-up-to de facto* (objetivo fijo
-  ≈ 383) y *Modelo A* (*order-up-to* canónico, `CA = 339`).
-- `sim/nivel_objetivo.py` — cálculo canónico del nivel `CA = μ_{T+L} + z·σ_{T+L}`.
+  ≈ 383) y *Modelo A* (*order-up-to* al nivel objetivo óptimo).
+- `sim/nivel_objetivo.py` — nivel `CA = μ_{T+L} + z·σ_{T+L}` con **servicio óptimo endógeno**
+  por ratio crítico (newsvendor `CR = p/(p + h·T)`), y el óptimo refinado por simulación.
 - `sim/modelo.py` — la réplica diaria (5 pasos del bucle de inventario).
 - `sim/costos.py` — costo total y métricas.
 - `sim/escenarios.py`, `sim/experimento.py`, `sim/comparacion.py`,
@@ -398,18 +402,28 @@ PVP = $1.450** y del **costo de transferencia `c = $800`** (≈ 55 % del PVP):
 | Precio de venta | PVP | **$1.450** | precio al público |
 | Costo de transferencia (compra al central) | `c` | **$800** | ≈ 55 % del PVP (confidencial → se barre en sensibilidad) |
 | Venta perdida | `p` | **$650** | **margen** dejado de ganar = PVP − c |
-| Almacenamiento | `h` | **$0,66** /emp·día | = `i·c/365` con tasa de costo de capital `i ≈ 0,30`; es **capital inmovilizado** en stock (no costo de espacio) |
+| Almacenamiento (capital) | `h_cap` | **$0,66** /emp·día | = `i·c/365` con costo de capital financiero `i ≈ 0,30`; **piso contable** |
+| Almacenamiento (operativo adoptado) | `h` | **$6,60** /emp·día | capital **+ costo sombra de oportunidad de surtido** (i implícita ≈ 300 %/año) |
 | Costo de pedido | `K` | **$3.000** | costo administrativo/logístico de emitir la orden (≈ igual en ambos escenarios → no discrimina) |
 
 Como la materia prima **no toca la sucursal** (franquicia), su inventario es **solo producto
-terminado** y no hay costo de *setup* de producción. La razón **`p/h ≈ 985`** es muy alta
-(perder una venta cuesta casi mil veces más que guardar una empanada un día), lo que justifica
-un **nivel de servicio del 99 %** en el Modelo A. **Reproducibilidad total:** todo deriva de
-`SEMILLA_BASE = 12345`.
+terminado** y no hay costo de *setup* de producción.
+
+**El costo de almacenamiento como precio sombra.** El `h` contable (capital financiero,
+$0,66 = `i·c/365`) es solo un **piso**. El verdadero costo de mantener Caprese de más es el
+**costo de oportunidad de *surtido***: el freezer **no es restricción** (Caprese ≈ 7 % de su
+ocupación, casi nunca lleno), pero la **plata** metida en Caprese sobrante no puede comprar un
+sabor de **mayor rotación** que sí se vende. Ese costo de oportunidad **no se modela como otro
+producto** (su demanda está censurada por quiebres → fuera de alcance), sino que se **incorpora
+como precio sombra subiendo `h`**. El valor operativo adoptado, **`h = $6,60`**, equivale a una
+**tasa anual implícita `i = h·365/c ≈ 300 %`**; la sensibilidad de la Etapa 9 (anclada al
+capital) recorre la banda 30 %→300 % y **justifica** esta elección. Con `h = 6,6`, la razón
+`p/h ≈ 98` y el **nivel de servicio óptimo deja de ser 99 %**: se vuelve **endógeno** (ratio
+crítico). **Reproducibilidad total:** todo deriva de `SEMILLA_BASE = 12345`.
 
 ## Etapa 5 — Verificación del modelo
 
-*¿El programa hace lo que el modelo conceptual dice?* Se abordó con una **suite de 41
+*¿El programa hace lo que el modelo conceptual dice?* Se abordó con una **suite de 44
 pruebas automatizadas** (`pytest`, todas en verde: `python3 -m pytest -v`) más controles de
 coherencia:
 
@@ -480,99 +494,137 @@ Validado el modelo, se **congelan** los parámetros para comparar escenarios:
 - **Venta perdida** `venta = mín(D, I)`; pedido los **lunes**; recepción en `t + demora`.
 - **Stock inicial** real al 15/08/2025 = **367**.
 - **Sin descarte** (el stock sobrante se traslada al día siguiente; validado en Etapa 6).
-- **Modelo A canónico:** `CA = μ_{T+L} + z·σ_{T+L}` con `T = 7`, `L = 3,5` (demora
-  esperada) y **nivel de servicio 99 %** (`z ≈ 2,33`, justificado por `p/h ≈ 985`) →
-  **`CA = 339`**.
-- Costos `h = 0,66`, `p = 650`, `K = 3.000`; semilla **12345** con **CRN** entre escenarios.
+- **Modelo A:** *order-up-to* al **nivel objetivo de costo mínimo**. La fórmula canónica
+  `CA = μ_{T+L} + z·σ_{T+L}` con **servicio óptimo endógeno** (ratio crítico `CR = p/(p+h·T)`,
+  a `h = 6,6` da `z ≈ 1,5`) arroja **`CA ≈ 309`**; la **simulación lo refina a `CA = 280`** (la
+  aproximación normal sobre-estima por venta perdida + demanda no-normal). Se adopta **280**.
+- Costos `h = 6,60` (capital + sombra), `p = 650`, `K = 3.000`; semilla **12345** con **CRN**.
 - **Intervalos de confianza al 95 %:** `media ± t·s/√n` con `t = T.INV(α/2, n−1)`,
   **idéntico al procedimiento de la planilla de la cátedra**.
 
 ## Etapa 8 — Determinación de los escenarios
 
-Se comparan **dos escenarios** con **CRN** y **50 réplicas** cada uno:
+Se comparan **dos escenarios** con **CRN** y **50 réplicas** cada uno, **valuando el capital al
+costo operativo `h = 6,6`** (capital + costo sombra de surtido):
 
 - **Actual (*order-up-to* al objetivo de-facto ≈ 383):** cada lunes pide `máx(0, 383 − stock)`.
   Reproduce la realidad: **100 % de servicio, 0 ventas perdidas**.
-- **Modelo A (`CA = 339`):** *order-up-to* canónico al 99 % de servicio.
+- **Modelo A (`CA = 280`):** *order-up-to* al **nivel objetivo de costo mínimo por simulación**
+  a `h = 6,6` (la fórmula del ratio crítico corrobora ≈ 309).
 
 **Resultados (50 réplicas, IC 95 %):**
 
 | Escenario | Costo total | ±IC | Almac. | Vta perdida | Pedido | Fill | Stock medio/día |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Actual (de-facto 383) | **141.844** | 232 | 36.844 | **0** | 105.000 | **1,000** | 228 |
-| **Modelo A (CA=339)** | **135.912** | 1.131 | 29.924 | 988 | 105.000 | **1,000** | 185 |
+| Actual (de-facto 383) | **473.442** | 2.315 | 368.442 | **0** | 105.000 | **1,0000** | 228 |
+| **Modelo A (CA=280)** | **349.477** | 7.468 | 209.041 | 36.036 | 104.400 | **0,9907** | 129 |
 
 **Diferencia apareada (Actual − Modelo A):**
 
-> **5.933 ± 1.181** (IC 95 %) → como el intervalo **no contiene el cero**, la diferencia es
-> **estadísticamente significativa** (≈ **4 %** de menor costo).
+> **123.965 ± 8.331** (IC 95 %) → como el intervalo **no contiene el cero**, la diferencia es
+> **estadísticamente significativa** (≈ **26 %** de menor costo).
 
-El Modelo A cuesta **≈ 4 % menos** que la operación actual, y la diferencia es **enteramente
-capital inmovilizado** (almacenamiento `$36.844 → $29.924`, stock medio `228 → 185`
-empanadas/día). **Ambos escenarios dan 100 % de servicio**; el Modelo A acepta un mínimo de
-venta perdida ($988, fill rate 1,000 igualmente) a cambio de operar con menos stock. El costo
-de pedido `K` es idéntico en ambos ($105.000 → no discrimina). No hay ahorro por desperdicio ni
-por roturas: la operación actual **no pierde ventas** (la Caprese nunca quiebra). El valor del
-Modelo A es **formalizar el "a ojo" (objetivo ≈ 383) en una regla principista (`CA = 339`) que
-da el mismo servicio con ≈ 43 empanadas/día menos de capital inmovilizado**.
+El Modelo A cuesta **≈ 26 % menos**, recortando el capital inmovilizado a la mitad
+(almacenamiento `$368.442 → $209.041`, stock medio `228 → 129` empanadas/día). **Pero el ahorro
+no es gratis:** el Modelo A **resigna ≈ 1 % de servicio** (fill `1,0000 → 0,9907`, ≈ 55 unidades
+perdidas/año, $36.036 de venta perdida), mientras que el de-facto mantiene **0 quiebres**. El
+costo de pedido `K` es ≈ idéntico ($105.000 → no discrimina). La lectura correcta es un
+**trade-off servicio↔costo**, no un desperdicio que se corrige:
+
+- **Si la prioridad es nunca quebrar** (la premisa por la que se eligió Caprese): el de-facto
+  **383 ya es near-óptimo** — el nivel que garantiza 0 quiebres es ≈ 390, así que el ≈ 383
+  actual es prácticamente el más magro compatible con servicio pleno. **No hay ahorro material
+  sin resignar servicio.**
+- **Si se acepta ≈ 1 % de quiebre y se valúa el capital al costo de oportunidad de surtido:**
+  el óptimo baja a **280** y libera ≈ 26 % de costo. **Ese 26 % es el precio del servicio
+  pleno.**
 
 ## Etapa 9 — Análisis de sensibilidad
 
 Se evalúan los ejes de incertidumbre del estudio.
 
-**(a) Curva costo vs. nivel objetivo.** Barriendo el nivel objetivo `S` de la política de
-reposición (con la razón `p/h ≈ 985` del caso base), la curva de costo total tiene un **mínimo
-plano en ≈ 320–340**:
+**(a) Barrido del nivel objetivo (a `h = 6,6`).** Se barren **21 niveles** de `S`
+(240→420, paso 10), cada uno con **N = 36–83 réplicas** (calculado por **varianza** para
+garantizar la precisión relativa del IC; el nivel de mayor dispersión fija el N). La curva de
+costo total tiene un **mínimo en 280**, con un **plateau estadístico 260–300** (IC solapados):
 
-| Nivel objetivo `S` | Costo total |
-|---:|---:|
-| ~320 (mínimo) | **≈ $135.828** |
-| 320–340 (zona plana) | ≈ $135.800 – $136.000 |
-| 383 (de-facto) | ≈ $141.844 |
+| Nivel objetivo `S` | Costo total | Fill | |
+|---:|---:|---:|---|
+| 280 | **≈ $344.000** | 0,991 | **← óptimo (plateau 260–300)** |
+| 309 | ≈ $405.000 | ~1,000 | fórmula ratio crítico |
+| 383 (de-facto) | ≈ $474.000 | ~1,000 | **+38 % sobre el óptimo** |
 
-El **`CA = 339` canónico acierta**: cae dentro de la zona plana de costo mínimo. El nivel
-de-facto ≈ 383 queda **apenas por encima** ($141.844), lo que confirma que la práctica actual
-es **razonable y near-óptima**: ya está cerca del óptimo, con 100 % de servicio. El aporte del
-Modelo A es **afinar el objetivo hacia ≈ 339** para recortar capital inmovilizado a igual
-servicio, no corregir un nivel groseramente mal elegido.
+El **óptimo de simulación (280)** y la **fórmula del ratio crítico (309)** coinciden en
+dirección — doble validación, método empírico ↔ analítico —; la fórmula normal sobre-estima
+porque ignora la venta perdida. El de-facto 383 queda **fuera del plateau** (+38 % sobre el
+óptimo): a `h = 6,6` el sobre-stock es **estadísticamente significativo**. (Figura
+`results/costo_vs_S.png`.)
 
-**(b) Costo unitario de transferencia (confidencial).** El **costo `c`** del que derivan tanto
-`h` (almacenamiento) como `p` (margen / venta perdida) es **confidencial**, así que se barre.
-La conclusión es robusta: el ordenamiento (Modelo A por debajo de la operación actual) y la
-ubicación del óptimo en ≈ 320–340 se mantienen en el rango de `c` explorado.
+**(b) Sensibilidad a `H` como precio sombra (la justificación del `h = 6,6`).** El valor de `h`
+no es un dato contable rígido sino una **valuación del capital**. Se barre **anclando al capital
+puro `h_cap = 0,66`** y subiendo hasta el operativo adoptado; cada punto tiene una **tasa anual
+implícita `i = h·365/c`** con nombre económico. Para cada `h` se busca el **nivel objetivo
+óptimo** (barrido libre):
+
+| Precio sombra | `h` | `i` implícita | S óptimo | Brecha apareada (actual − óptimo) |
+|---|---:|---:|---:|---:|
+| ×1 — capital financiero | 0,66 | 30 % | 320 | **−16.444** (el de-facto gana) |
+| ×2 — capital de trabajo | 1,32 | 60 % | 310 | −487 (≈ empate) |
+| ×5 — + margen de rotación | 3,30 | 151 % | 300 | +47.382 (16 %) |
+| **×10 — surtido pleno [ADOPTADO]** | **6,60** | **300 %** | **280** | **+127.164 (27 %)** |
+
+Dos lecturas clave: (1) **el óptimo se desliza de 320 a 280** a medida que se valúa más el
+capital — siempre **por debajo del de-facto 383**; (2) hay un **break-even**: adoptar el nivel
+magro vence al de-facto **solo si el costo sombra es real** (con capital puro, ×1, el de-facto
+383 es mejor; recién desde ≈ ×2 conviene afinar). El valor adoptado (×10, surtido pleno) lo
+justifica con holgura. Y es **conservador**: el costo de oportunidad *pleno* de surtido (capital
+rotando cada ≈ 9 días al 81 % de margen) implicaría una tasa aún mayor (> 1.000 %/año), de modo
+que el ahorro estimado es una **cota inferior**. (Figura `results/sensibilidad_h_optimo.png`.)
+
+**(c) Costo unitario de transferencia (confidencial).** El **costo `c`** del que derivan tanto
+`h` como `p` es **confidencial**, así que se barre. La conclusión es robusta: el ordenamiento y
+la dirección del óptimo se mantienen en el rango de `c` explorado.
 
 ## Etapa 10 — Documentación, conclusiones y recomendaciones
 
-**Conclusión principal.** La simulación **valida** la práctica actual de reposición de Caprese:
-es un ***order-up-to* de facto al objetivo ≈ 383** (objetivo implícito mediana 383 sin atípicos)
-que da **100 % de servicio** (stock diario mínimo 29, **0 quiebres, fill rate 1,000**) y queda
-**cerca del óptimo de costo** — es una práctica **razonable y near-óptima**. El balance de stock
-es consistente: la reconciliación semanal cierra en 29 de 33 semanas (el único gap material es un
+**Conclusión principal.** La simulación arroja un **trade-off servicio↔costo**, no un veredicto
+único. La práctica actual es un ***order-up-to* de facto al objetivo ≈ 383** que da **100 % de
+servicio** (stock diario mínimo 29, **0 quiebres, fill rate 1,000**). El balance de stock es
+consistente: la reconciliación semanal cierra en 29 de 33 semanas (el único gap material es un
 **ajuste de inventario de enero**) y los pedidos siguen al consumo (Σpedidos 6.390 ≈ Σventas
-5.926). Como la Caprese nunca quiebra, sus **ventas son la demanda real** (dato no censurado), lo
-que sostiene todo el ajuste de la f.d.p. El aporte del **Modelo A canónico** (revisión periódica
-/ *order-up-to* con `CA = 339`, nivel de servicio 99 %) **no es ahorro por desperdicio ni por
-roturas** (no las hay), sino **formalizar el "a ojo" en una regla principista** que da el **mismo
-servicio con menos capital inmovilizado**: cuesta **$135.912** frente a **$141.844** de la
-operación actual — un **≈ 4 %** menos (diferencia apareada **$5.933 ± $1.181**,
-**estadísticamente significativa**). Esa diferencia es **enteramente capital inmovilizado**: el
-almacenamiento baja de **$36.844** a **$29.924** y el stock medio de **228** a **185**
-empanadas/día, **manteniendo el 100 % de servicio en ambos**. La conclusión es **robusta** a la
-razón `p/h` y al costo de transferencia confidencial; la curva de costo confirma que el óptimo
-está en **≈ 320–340**, donde el `CA = 339` canónico acierta.
+5.926). Como la Caprese nunca quiebra, sus **ventas son la demanda real** (dato no censurado),
+lo que sostiene todo el ajuste de la f.d.p. Sobre esa base, las dos lecturas son:
+
+- **Con servicio pleno como restricción** (la premisa por la que se eligió Caprese — nunca
+  quebrar): el de-facto **≈ 383 ya es near-óptimo**. El nivel que garantiza 0 quiebres es ≈ 390,
+  de modo que el ≈ 383 actual es prácticamente el más magro compatible con 100 % de servicio.
+  **No hay ahorro material por extraer.**
+- **Valuando el capital a su costo de oportunidad de surtido** (`h = 6,6`, tasa implícita
+  ≈ 300 %/año; el capital en Caprese sobrante podría rotar en un sabor de mayor salida): el
+  **óptimo de costo baja a `CA = 280`** (fórmula del ratio crítico corrobora ≈ 309), que cuesta
+  **$349.477** frente a **$473.442** del de-facto — un **≈ 26 % menos** (diferencia apareada
+  **$123.965 ± $8.331**, **estadísticamente significativa**), recortando el stock medio de
+  **228** a **129** empanadas/día. **Ese 26 % es el precio del servicio pleno:** se obtiene
+  resignando ≈ 1 % de servicio (fill 0,991, ≈ 55 unidades/año perdidas).
+
+La sensibilidad confirma el marco: el óptimo se desliza **320 → 280** según cuánto se valúe el
+capital, **siempre por debajo del de-facto 383**, con un **break-even** en ≈ ×2 (el ahorro
+existe solo si el costo sombra es real). El óptimo de simulación y la fórmula del ratio crítico
+**coinciden en dirección** (doble validación).
 
 **Recomendaciones.**
 
-1. **Adoptar el Modelo A (Pedido Variable, Momento Fijo):** cada lunes pedir
-   `máx(0, CA − stock)` con `CA = 339` (o ≈ 340), en lugar del criterio "a ojo". Es
-   directamente operable (la revisión semanal ya existe) y formaliza el objetivo ≈ 383 de-facto
-   en una regla principista ≈ 339.
-2. **El beneficio es liberar capital, no evitar roturas:** el valor del modelo es dar el
-   **mismo 100 % de servicio con menos capital inmovilizado** (≈ 43 empanadas/día menos de
-   stock medio, freezer más holgado). La operación actual **no pierde ventas**.
-3. **Recalibrar `CA` periódicamente** con la demanda y la demora observadas, y revisar `p/h`
-   con datos contables reales (con `p/h ≈ 985` y servicio 99 %, `CA = 339`; la curva de costo
-   sitúa el óptimo en ≈ 320–340).
+1. **Es una decisión estratégica de la gerencia, no un error a corregir.** Si el mandato es
+   **nunca quebrar**, la práctica actual (≈ 383) es adecuada y no requiere cambios. Si se acepta
+   **un nivel de servicio del ≈ 99 %**, conviene **adoptar el Modelo A** (cada lunes pedir
+   `máx(0, 280 − stock)`) y liberar ≈ 26 % de costo / casi la mitad del capital inmovilizado.
+2. **Cuantificar el costo de oportunidad real del capital.** El ahorro depende de cuánto valga
+   la plata inmovilizada: con capital financiero puro (30 %/año) **no** conviene afinar; recién
+   desde ≈ 60 %/año el Modelo A magro gana. La gerencia debería estimar la tasa real (¿hay un
+   sabor de mayor rotación esperando ese capital?) para ubicarse en la banda.
+3. **Recalibrar `CA` periódicamente** con la demanda, la demora y el costo de capital
+   observados; el nivel de servicio óptimo es **endógeno** (ratio crítico `CR = p/(p+h·T)`) y se
+   mueve con `h`.
 
 **Limitaciones y trabajo futuro.**
 
@@ -584,8 +636,11 @@ está en **≈ 320–340**, donde el `CA = 339` canónico acierta.
   a observarse.
 - El **Modelo B `(s, Q)`** quedó fuera de alcance; podría evaluarse si el local adoptara
   monitoreo continuo del stock.
-- La **curva de costo vs. nivel objetivo** se conserva como soporte de la elección de `CA`
-  (avala que ≈ 320–340 es el rango sensato).
+- El **costo sombra de surtido** se incorpora como precio sombra en `h` (no se modela el sabor
+  de mayor rotación, cuya demanda está censurada por quiebres). Cuantificar su demanda real
+  permitiría estimar el costo de oportunidad directamente en lugar de vía `h`.
+- La **curva de costo vs. nivel objetivo** y la **sensibilidad de `H`** sustentan la elección
+  del óptimo (≈ 280 a `h = 6,6`) y el break-even del costo de capital.
 
 **Reproducibilidad.** Todo el estudio se reproduce con: `python3 preparar_datos.py`
 (Excel → CSV), `python3 run.py experimento | sensibilidad | validacion` y

@@ -59,7 +59,10 @@ def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipic
     pmf = construir_pmf([q for _, q, _ in pedidos])       # PMF de cantidades (para la figura)
     defacto = objetivo_defacto(pedidos, umbral_atipico)
     objetivo_actual = round(defacto["mediana_sin_atip"])  # nivel de-facto (~383)
-    CA = nivel_objetivo_canonico() if ca is None else ca
+    # Modelo A = nivel objetivo de costo mínimo por SIMULACIÓN (adoptado en config), con el
+    # costo de mantenimiento operativo h=H_ALMACEN (incluye el costo sombra de surtido).
+    CA = config.CA_MODELO_A if ca is None else ca
+    CA_formula = nivel_objetivo_canonico(h=h)             # corroboración por ratio crítico
 
     def corr(s):
         return correr_escenario(lambda u: order_up_to(s), n_replicas, stock0, h, p, K)
@@ -68,7 +71,8 @@ def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipic
     mod = corr(CA)
 
     return {
-        "CA": CA, "objetivo_actual": objetivo_actual, "n_replicas": n_replicas, "h": h,
+        "CA": CA, "CA_formula": CA_formula,
+        "objetivo_actual": objetivo_actual, "n_replicas": n_replicas, "h": h,
         "actual": resumen(*act), "modelo_a": resumen(*mod),
         "dif": diferencia_apareada(act[0], mod[0]),
         "pmf": pmf, "pedidos": pedidos, "stock_inicial": stock0, "defacto": defacto,

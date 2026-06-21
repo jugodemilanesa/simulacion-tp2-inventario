@@ -25,9 +25,19 @@ def momentos_diarios(semilla):
 
 
 def nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None,
-                            semilla=None):
-    ns = config.NIVEL_SERVICIO if nivel_servicio is None else nivel_servicio
+                            semilla=None, h=None, p=None):
+    """CA por fórmula. Si no se fija `nivel_servicio`, se usa el servicio ÓPTIMO
+    endógeno por ratio crítico (newsvendor): CR = p / (p + h·T), el costo de faltar
+    contra el de mantener un ciclo de revisión. Así el nivel se ajusta solo al costo
+    de mantenimiento: con h alto (costo sombra) el servicio óptimo y el CA bajan.
+    """
     T = config.PERIODO_REVISION_DIAS if periodo is None else periodo
+    if nivel_servicio is None:
+        h_ = config.H_ALMACEN if h is None else h
+        p_ = config.P_VENTA_PERDIDA if p is None else p
+        ns = p_ / (p_ + h_ * T)
+    else:
+        ns = nivel_servicio
     L = (config.DEMORA_MIN + config.DEMORA_MAX) / 2 if demora is None else demora
     sem = config.SEMILLA_BASE if semilla is None else semilla
     (mu_lv, sd_lv), (mu_sd, sd_sd) = momentos_diarios(sem)

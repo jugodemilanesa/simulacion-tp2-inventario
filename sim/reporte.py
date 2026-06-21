@@ -41,7 +41,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     rec = reconciliar_semanal(pedidos, ventas)
 
     # barrido de costo vs nivel objetivo
-    niveles = list(range(300, 421, 20))
+    niveles = list(range(260, 421, 20))
     curva = {}
     for s in niveles:
         c, f = correr_escenario(lambda u: order_up_to(s), n_replicas, est["stock_inicial"],
@@ -57,7 +57,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     f_pmf = _img(fig, "distribución del pedido")
 
     # Fig 2 — costo comparado (con IC) desagregado
-    nombres = ["Actual\n(de-facto ~380)", f"Modelo A\n(CA={CA})"]
+    nombres = ["Actual\n(de-facto ~383)", f"Modelo A\n(CA={CA})"]
     fig, ax = plt.subplots(figsize=(5.5, 4))
     base = [0, 0]
     for c, et, col in [("alm", "almacenamiento", "#4f81bd"),
@@ -78,7 +78,7 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     es = [curva[s]["semi_ic"] for s in niveles]
     ax.errorbar(niveles, ys, yerr=es, marker="o", capsize=4)
     ax.axvline(CA, color="green", ls="--", label=f"Modelo A (CA={CA})")
-    ax.axvline(380, color="red", ls=":", label="de-facto ~380")
+    ax.axvline(383, color="red", ls=":", label="de-facto ~383")
     ax.set_xlabel("nivel objetivo"); ax.set_ylabel("costo total medio")
     ax.set_title("Costo vs nivel objetivo"); ax.legend(fontsize=8); ax.grid(True)
     f_curva = _img(fig, "costo vs nivel")
@@ -115,9 +115,11 @@ intervalos de confianza al 95% sobre {n_replicas} réplicas.</p>
 <div class="dest"><b>Decisiones de diseño deliberadas (a evaluar por sensibilidad):</b>
 costo unitario (transferencia del central) <b>${config.COSTO_UNITARIO:.0f}</b> (~55% del PVP
 ${config.PRECIO_VENTA:.0f}); venta perdida = margen <b>${config.P_VENTA_PERDIDA:.0f}</b>;
-almacenamiento ${h}/emp·día (capital inmovilizado); pedido ${config.K_PEDIDO:.0f} (≈ igual en
-ambos escenarios); nivel de servicio {config.NIVEL_SERVICIO:.0%} (p/h≈{p/h:.0f}) → <b>CA={CA}</b>.
-El costo unitario de transferencia (confidencial) se barre por sensibilidad.</div>
+almacenamiento <b>${h:.2f}</b>/emp·día = capital (${config.H_CAPITAL:.2f}) <b>+ costo sombra de
+oportunidad de surtido</b> (tasa implícita i≈{h*365/config.COSTO_UNITARIO:.0%}/año); pedido
+${config.K_PEDIDO:.0f} (≈ igual en ambos → no discrimina). Nivel de servicio óptimo
+<b>endógeno</b> (ratio crítico, ya no 99%) → Modelo A <b>CA={CA}</b> por simulación (fórmula
+corrobora ≈{est['CA_formula']}). El costo unitario (confidencial) se barre por sensibilidad.</div>
 
 <h2>1. ¿Qué tan bien ordena hoy la sucursal?</h2>
 <div class="grid"><div>
@@ -134,11 +136,12 @@ objetivo de-facto.</p>
 <table>{tabla}</table>
 <div class="grid"><div>{f_costo}</div><div>{f_curva}</div></div>
 <div class="dest"><b>Diferencia apareada (actual − Modelo A) = {dif['dif_media']:.0f} ±
-{dif['semi_ic']:.0f}</b> → {sig} (~{dif['dif_media']/act['costo_medio']*100:.0f}%). <b>Ambos dan
-100% de servicio</b> (0 quiebres, como la realidad); la diferencia es <b>solo capital
-inmovilizado</b>: el actual carga ~380 y el óptimo ~{s_opt}. La curva confirma el mínimo en
-<b>~{s_opt}</b>, donde cae el CA canónico ({CA}); el de-facto ~{defacto['mediana_sin_atip']:.0f}
-está <b>apenas por encima</b> → la práctica actual ya es near-óptima.</div>
+{dif['semi_ic']:.0f}</b> → {sig} (~{dif['dif_media']/act['costo_medio']*100:.0f}% menos costo).
+<b>Trade-off servicio↔costo:</b> el actual carga ~383 y da <b>100% de servicio</b> (0 quiebres);
+el Modelo A baja a ~{CA} (mínimo de la curva), recorta el capital a la mitad <b>pero resigna
+~1% de servicio</b> (fill {mod['fill']:.3f}, ${mod['vp']:.0f} de venta perdida). El ahorro
+del ~{dif['dif_media']/act['costo_medio']*100:.0f}% es el <b>precio del servicio pleno</b>, no
+desperdicio: con servicio 100% el de-facto ya es near-óptimo (0-quiebres ≈390).</div>
 
 <h2>3. Validación contra la realidad</h2>
 <ul>
@@ -152,12 +155,16 @@ enero</b>.</li>
 </ul>
 
 <h2>4. Conclusión</h2>
-<p>La simulación <b>valida</b> que la práctica actual es razonable: apunta a
-~{defacto['mediana_sin_atip']:.0f}, mantiene 100% de servicio y está <b>cerca del óptimo
-~{s_opt}</b>. El valor del Modelo A es <b>formalizar el "a ojo" en una regla principista y
-reproducible</b> (CA={CA}) que da el mismo servicio con ~{dif['dif_media']/act['costo_medio']*100:.0f}%
-menos capital inmovilizado (${dif['dif_media']:.0f}). El costo unitario de transferencia se deja
-como parámetro de sensibilidad.</p>
+<p>La simulación arroja un <b>trade-off servicio↔costo</b>, no un veredicto único. <b>(1) Con
+servicio pleno como prioridad</b> (la premisa por la que se eligió Caprese — nunca quebrar): el
+de-facto ~{defacto['mediana_sin_atip']:.0f} <b>ya es near-óptimo</b> (el nivel que garantiza 0
+quiebres es ≈390), no hay ahorro material por extraer. <b>(2) Valuando el capital a su costo de
+oportunidad de surtido</b> (h=${h:.2f}, i≈{h*365/config.COSTO_UNITARIO:.0%}/año): el óptimo baja
+a <b>CA={CA}</b> (fórmula del ratio crítico corrobora ≈{est['CA_formula']}) y cuesta
+~{dif['dif_media']/act['costo_medio']*100:.0f}% menos (${dif['dif_media']:.0f} apareado), pero
+<b>resigna ~1% de servicio</b>. Ese {dif['dif_media']/act['costo_medio']*100:.0f}% es el
+<b>precio del servicio pleno</b>. La decisión es estratégica: depende de cuánto valga el capital
+inmovilizado (break-even del costo de capital ≈ ×2).</p>
 </body></html>"""
     with open(ruta, "w", encoding="utf-8") as f:
         f.write(html)
