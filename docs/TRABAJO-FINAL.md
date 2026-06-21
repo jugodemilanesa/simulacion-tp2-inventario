@@ -385,6 +385,28 @@ terminado** y no hay costo de *setup* de producción. La razón **`p/h ≈ 985`*
 un **nivel de servicio del 99 %** en el Modelo A. **Reproducibilidad total:** todo deriva de
 `SEMILLA_BASE = 12345`.
 
+**Cómo se consiguieron estos valores.** Toda la estructura se **ancla a dos números** y el
+resto se deriva:
+
+- **`PVP = $1.450`** es el **único dato firme**: el precio observable al público.
+- **`c = $800`** (costo de transferencia que la sucursal paga al central) es **confidencial**;
+  se estimó en **≈ 55 % del PVP** y es la **perilla de sensibilidad** (se barre en Etapa 9): si
+  el central cambia el precio, se reproduce todo y se ve si la conclusión aguanta.
+- **`p = PVP − c = $650`** se **deriva**: al quebrar no se pierde el precio entero sino el
+  **margen** (la empanada no vendida tampoco se compró).
+- **`h = i·c/365 = $0,66`/emp·día** se **deriva** del costo de **capital inmovilizado**, con tasa
+  `i ≈ 0,30`/año. Es **solo el costo financiero** del stock dormido: la **electricidad del freezer
+  no entra** porque es un **gasto fijo compartido** (el freezer corre 24/7 esté lleno o vacío, y
+  los 16 sabores lo comparten → el costo marginal de una empanada más es ~0). La **perecibilidad
+  tampoco pesa**: con la rotación de JyQ (~82/día) el stock se renueva en ~8 días, muy por debajo
+  de la vida útil de un congelado → sin descarte. La sensibilidad a `h` (Etapa 9) muestra que
+  haría falta multiplicarlo **~30-60×** para alterar la conclusión.
+- **`K = $3.000`** por pedido es el costo administrativo/logístico de emitir la orden; como se
+  pide los lunes en **ambos** escenarios, es idéntico y **no discrimina**.
+
+`c`, `i` y `K` son **supuestos razonables del grupo** (no datos auditados del local), de ahí que
+`c` se trate como confidencial y se ponga a prueba por sensibilidad.
+
 ## Etapa 5 — Verificación del modelo
 
 *¿El programa hace lo que el modelo conceptual dice?* Se abordó con una **suite de 40
@@ -404,8 +426,8 @@ coherencia:
 ## Etapa 6 — Validación del modelo
 
 *¿El modelo representa la realidad?* (`python3 run.py validacion`). Se valida en tres
-niveles: **ventas = demanda (dato no censurado)**, **demanda agregada** y **reconciliación
-semanal del balance de stock**.
+niveles: **censura leve y servicio** (fill simulado ≈ real), **demanda agregada** y
+**reconciliación semanal del balance de stock**.
 
 **6.0 Censura leve y servicio.** A diferencia de la Caprese, JyQ **sí quiebra** (stock 0 en 7
 días, fill real ~0,95). La venta es `venta = mín(demanda, stock)`, así que en las roturas el dato

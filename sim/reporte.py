@@ -125,6 +125,24 @@ almacenamiento ${h}/emp·día (capital inmovilizado); pedido ${config.K_PEDIDO:.
 ambos escenarios); nivel de servicio {config.NIVEL_SERVICIO:.0%} (p/h≈{p/h:.0f}) → <b>CA={CA}</b>.
 El costo unitario de transferencia (confidencial) se barre por sensibilidad.</div>
 
+<h2>¿De dónde salen los costos?</h2>
+<p>Toda la estructura se <b>ancla a dos números</b> y el resto se deriva (la sucursal es
+franquicia: revende producto terminado, no fabrica):</p>
+<ul>
+<li><b>PVP = ${config.PRECIO_VENTA:.0f}</b> — único dato firme: el precio observable al público.</li>
+<li><b>c = ${config.COSTO_UNITARIO:.0f}</b> (transferencia del central) — <b>confidencial</b>,
+estimado en ~55% del PVP; es la <b>perilla de sensibilidad</b>.</li>
+<li><b>p = PVP − c = ${config.P_VENTA_PERDIDA:.0f}</b> (derivado) — al quebrar se pierde el
+<b>margen</b>, no el precio entero.</li>
+<li><b>h = i·c/365 = ${h}</b>/emp·día (derivado) — <b>capital inmovilizado</b> (tasa i≈0,30/año).
+La <b>electricidad del freezer no entra</b>: es un gasto fijo compartido por los 16 sabores (el
+freezer corre 24/7 esté lleno o vacío → costo marginal de una empanada más ≈ 0). La
+<b>perecibilidad tampoco pesa</b>: con la rotación de JyQ el stock se renueva en ~8 días, muy por
+debajo de la vida útil de un congelado.</li>
+<li><b>K = ${config.K_PEDIDO:.0f}</b>/pedido — costo administrativo; idéntico en ambos escenarios
+(se pide los lunes) → no discrimina.</li>
+</ul>
+
 <h2>1. ¿Cómo ordena hoy la sucursal?</h2>
 <div class="grid"><div>
 <p>Pide <b>todos los lunes</b>, en múltiplos de 30 pero con cantidad muy variable. De-facto
