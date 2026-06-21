@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 import config
 from sim.experimento import (barrido, piloto_por_nivel, calcular_n_por_nivel)
 from sim.dataio import exportar_barrido, cargar_ventas, cargar_stock_inicial, cargar_pedidos
-from sim.sensibilidad import optimo_por_ratio, sensibilidad_costo_unitario
+from sim.sensibilidad import (optimo_por_ratio, sensibilidad_costo_unitario,
+                              sensibilidad_alpha)
 
 
 def cmd_comparacion(args):
@@ -59,6 +60,15 @@ def cmd_sensibilidad(args):
         ahorro = 100.0 * (v["actual"] - v["modelo_a"]) / v["actual"] if v["actual"] else 0
         print(f"  c=${cu:4.0f} (p=${config.PRECIO_VENTA-cu:4.0f}) -> actual={v['actual']:.0f} "
               f"| ModeloA={v['modelo_a']:.0f} | ahorro {ahorro:.0f}%")
+
+    print(f"\nSensibilidad a la sustitución de sabor α (p_eff=(1-α)·{config.P_VENTA_PERDIDA:.0f}):")
+    print("  (S_opt = óptimo empírico del Modelo A; actual de-facto fijo = 785)")
+    alpha = sensibilidad_alpha([0.0, 0.25, 0.5, 0.75, 0.9, 1.0], n_replicas=15)
+    for a, v in sorted(alpha.items()):
+        sig = "sí" if v["significativa"] else "NO"
+        print(f"  α={a:.2f} (p_eff=${v['p_eff']:5.0f}) -> S*={v['S_opt']:4d} "
+              f"fill {v['fill_opt']:.3f} | actual={v['actual']:.0f} "
+              f"ModeloA={v['modelo_a']:.0f} | ahorro {v['ahorro_pct']:3.0f}% (sig {sig})")
 
 
 def cmd_experimento(args):
