@@ -2,8 +2,9 @@
 
 Sin dependencias fuera de matplotlib (apt). Reúne: caracterización de la situación
 actual, comparación contra el Modelo A (con IC y diferencia apareada), validación por
-reconciliación semanal y la curva costo-vs-nivel-objetivo. Enfoque: el sabor JyQ SÍ
-quiebra → validar el modelo y MEJORAR la práctica (el local sub-stockea y pierde margen).
+reconciliación semanal, la curva costo-vs-nivel-objetivo y el apartado de sustitución de
+sabor (cómo varían los modelos según α, por costo y por restricción de servicio). Enfoque:
+el sabor JyQ SÍ quiebra → validar el modelo y MEJORAR la práctica (el local sub-stockea).
 """
 import base64
 import io
@@ -17,6 +18,7 @@ from sim.validacion import reconciliar_semanal, comparar_politica_actual
 from sim.dataio import cargar_ventas
 from sim.politicas import order_up_to
 from sim.comparacion import correr_escenario, resumen
+from sim.sensibilidad import sensibilidad_alpha, sensibilidad_servicio
 
 
 def _b64(fig):
@@ -87,6 +89,48 @@ def generar_html(ruta="results/reporte.html", n_replicas=50):
     ax.set_xlabel("nivel objetivo"); ax.set_ylabel("costo total medio")
     ax.set_title("Costo vs nivel objetivo"); ax.legend(fontsize=8); ax.grid(True)
     f_curva = _img(fig, "costo vs nivel")
+
+    # --- Sustitución de sabor: dos lecturas (costo y restricción de servicio) ---
+    SIGMA = 0.95
+    alphas_s = [0.0, 0.25, 0.5, 0.75, 0.9]
+    costo_al = sensibilidad_alpha(alphas_s, n_replicas=n_replicas)
+    serv_al = sensibilidad_servicio(SIGMA, alphas_s, n_replicas=n_replicas)
+    fill_actual = serv_al[0.0]["serv_cliente_actual"]      # serv. cliente a α=0 = fill propio
+    alpha_star = (SIGMA - fill_actual) / (1.0 - fill_actual)
+
+    # Fig 4 — nivel objetivo recomendado por cada modelo vs α
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot(alphas_s, [costo_al[a]["S_opt"] for a in alphas_s], "o-",
+            color="#c0504d", label="óptimo de costo S*")
+    ax.plot(alphas_s, [serv_al[a]["S_serv"] for a in alphas_s], "s-",
+            color="#4f81bd", label="mín. por servicio S_serv")
+    ax.axhline(CA, color="green", ls="--", label=f"CA cost-based={CA}")
+    ax.axhline(obj, color="orange", ls=":", label=f"de-facto ~{obj}")
+    ax.set_xlabel("α (tasa de sustitución)"); ax.set_ylabel("nivel objetivo")
+    ax.set_title("Nivel objetivo recomendado vs sustitución")
+    ax.legend(fontsize=8); ax.grid(True)
+    f_sub_niv = _img(fig, "nivel objetivo vs alpha")
+
+    # Fig 5 — servicio al cliente del LOCAL ACTUAL vs α (umbral) — línea analítica
+    aa = [i / 100.0 for i in range(0, 101, 5)]
+    sc = [fill_actual + a * (1.0 - fill_actual) for a in aa]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.plot(aa, sc, "-", color="#4f81bd", label="servicio al cliente (local actual)")
+    ax.axhline(SIGMA, color="green", ls="--", label=f"objetivo σ={SIGMA:.2f}")
+    ax.axvline(alpha_star, color="red", ls=":", label=f"umbral α*≈{alpha_star:.2f}")
+    ax.set_xlabel("α (tasa de sustitución)"); ax.set_ylabel("servicio percibido")
+    ax.set_title("¿Cuándo el local actual ya alcanza σ?")
+    ax.legend(fontsize=8); ax.grid(True)
+    f_sub_serv = _img(fig, "servicio cliente vs alpha")
+
+    tabla_sus = ("<tr><th>α</th><th>p_eff</th><th>S* (costo)</th><th>ahorro vs actual</th>"
+                 "<th>S_serv (servicio)</th><th>costo h+K</th><th>actual ¿cumple σ?</th></tr>")
+    for a in alphas_s:
+        c, s = costo_al[a], serv_al[a]
+        tabla_sus += (f"<tr><td>{a:.2f}</td><td>{c['p_eff']:.0f}</td><td>{c['S_opt']}</td>"
+                      f"<td>{c['ahorro_pct']:.0f}%</td><td>{s['S_serv']}</td>"
+                      f"<td>{s['costo_hk']:.0f}</td>"
+                      f"<td>{'sí' if s['actual_cumple'] else 'no'}</td></tr>")
 
     sig = "SIGNIFICATIVA" if dif["significativa"] else "no significativa"
     tabla = """<tr><th>Escenario</th><th>Costo</th><th>±IC</th><th>Almac.</th>
@@ -174,7 +218,31 @@ real (~0,95), confirmando que el local efectivamente sub-stockea.</li>
 las anomalías coinciden con los <b>recuentos de inventario</b> descartados.</li>
 </ul>
 
-<h2>4. Conclusión</h2>
+<h2>4. ¿Y si el cliente cambia de sabor? (sustitución)</h2>
+<p>El caso base asume <b>venta perdida pura</b>: si no hay JyQ, el cliente se va y se pierde todo el
+margen (p=${config.P_VENTA_PERDIDA:.0f}). Pero <b>todas las empanadas cuestan igual</b>, así que el
+cliente puede <b>comprar otro sabor</b> y el local igual vende. Llamamos <b>α</b> a la fracción que
+sustituye, y la analizamos por dos vías. <b>Por costo:</b> el quiebre cuesta solo
+p_eff=(1−α)·${config.P_VENTA_PERDIDA:.0f}, y se re-busca el óptimo S*. <b>Por restricción de
+servicio:</b> se minimiza solo almacenamiento+pedido (h+K, <b>sin precio del quiebre</b>) exigiendo
+que el cliente perciba σ={SIGMA:.2f}; como percibe fill+α·(1−fill), el fill propio que JyQ necesita
+baja con α y con él el nivel mínimo S_serv.</p>
+<table>{tabla_sus}</table>
+<p style="font-size:.85rem;color:#555"><b>Qué es cada columna:</b> <b>p_eff</b> = costo efectivo del
+quiebre; <b>S* (costo)</b> = nivel que minimiza el costo total; <b>ahorro</b> = del Modelo A frente al
+local actual; <b>S_serv</b> = nivel mínimo que cumple σ sin tasar el quiebre; <b>costo h+K</b> =
+almacenamiento+pedido de ese S_serv; <b>¿cumple σ?</b> = si el local actual (~{obj}), contando la
+sustitución, ya alcanza el objetivo de servicio.</p>
+<div class="grid"><div>{f_sub_niv}</div><div>{f_sub_serv}</div></div>
+<div class="dest">El <b>nivel óptimo es robusto a α por costo</b> (S* apenas baja: h es minúsculo
+frente a p), pero la <b>ventaja del Modelo A se erosiona</b> al abaratarse el quiebre. La vista por
+servicio revela un <b>umbral α*≈{alpha_star:.2f}</b>: la sustitución ayuda <b>también al local
+actual</b>, así que por encima de α* <b>ya cumple σ sin cambiar nada</b> — deja de faltarle servicio
+y le <b>sobra</b> stock (S_serv cae por debajo de ~{obj}). En el extremo α≥σ lo óptimo es <b>no
+stockear JyQ</b>. <b>La recomendación de stockear alto es condicional a α</b>; el caso base sigue
+siendo el principal porque el sustituto natural (Caprese) <b>casi nunca quiebra</b>.</div>
+
+<h2>5. Conclusión</h2>
 <p>La simulación <b>valida</b> el modelo y muestra una <b>mejora real</b>: el local apunta a un
 objetivo inconsistente (~{obj}, fill {act['fill']:.3f}) y pierde margen por quiebres. El Modelo A
 lo formaliza en una regla principista y reproducible (CA={CA}) que da
