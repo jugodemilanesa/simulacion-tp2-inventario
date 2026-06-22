@@ -36,7 +36,7 @@ flowchart TD
     K --> L{"③ ¿Es lunes?"}
 
     L -->|No| P
-    L -->|Sí| M["Q = máx(0, S − I)"]
+    L -->|Sí| M["Q = máx(0, S − I)<br/>redondeo a cajas de 30:<br/>Q = 30·⌈Q/30⌉"]
     M --> N{"¿Q > 0?"}
     N -->|No| P
     N -->|Sí| O["demora = 3 + round(us_demora[k])<br/>llegadas[t + demora] = Q<br/>n_pedidos += 1"]
@@ -54,6 +54,11 @@ flowchart TD
 
 - **El orden importa:** primero entra el pedido (recepción), después vende la gente,
   recién entonces el local mira el estante y decide si pide (solo los lunes).
+- **Pedido por cajas:** la cantidad a pedir se redondea **hacia arriba al múltiplo de
+  30** (`Q = 30·⌈máx(0, S − I)/30⌉`): las empanadas se piden por cajas y en los datos los
+  pedidos reales son múltiplos de 30. Tanto la situación actual como el Modelo A piden
+  por cajas (`sim/politicas.py: order_up_to(CA, lote=30)`), de modo que la comparación
+  queda en igualdad de condiciones.
 - **Venta perdida:** `V = mín(D, I)`. Lo que no hay stock para cubrir se pierde — no
   queda como deuda (no hay backorder).
 - **Sobrante:** se mide *justo antes* de reponer (`I` que quedó) → es el inventario

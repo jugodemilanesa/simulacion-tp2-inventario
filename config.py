@@ -21,9 +21,14 @@ PERIODO_REVISION_DIAS = 7     # se pide una vez por semana (lunes)
 # override opcional / referencia para los tests.
 NIVEL_SERVICIO = 0.99
 # Nivel objetivo adoptado para el Modelo A = óptimo de costo por SIMULACIÓN a h=H_ALMACEN
-# (barrido reproducible en `run.py experimento`: plateau 260–300, mínimo en 280). La fórmula
-# del ratio crítico corrobora la dirección (≈309); la simulación la refina por venta perdida.
-CA_MODELO_A = 280
+# (barrido reproducible en `run.py experimento` con lote=30: plateau 260–280, mínimo en 270).
+# La fórmula del ratio crítico corrobora la dirección (≈309); la simulación la refina por
+# venta perdida + redondeo a cajas. Adoptado con 50 réplicas (base de verdad del estudio).
+CA_MODELO_A = 270
+# Tamaño de caja del pedido: las empanadas se piden por cajas y en los datos los pedidos
+# son múltiplos de 30 (150, 180, ...). El pedido se redondea HACIA ARRIBA a este múltiplo
+# (tanto la situación actual como el Modelo A piden por cajas → comparación en igualdad).
+LOTE_PEDIDO = 30
 
 # ── Costos (anclados al precio de venta; la sucursal es FRANQUICIA) ──
 # La sucursal NO fabrica: le compra la empanada terminada al proveedor central a

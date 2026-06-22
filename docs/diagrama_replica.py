@@ -93,9 +93,9 @@ n_inc   = caja(XM, 66, 24, 6, "t += 1", C_INIT, fs=9)
 # ---- Ramas laterales derechas ----
 n_recep = caja(XR, 140, WR, 9,
                "SOBRANTE = I\n(viejo inmovilizado)\nI += cantidad que llega", C_SIDE, fs=8.5)
-n_pedido = caja(XR, 92, WR, 12,
-                "Q = máx(0, S − I)\nsi Q>0:\n  demora = 3+round(u)\n"
-                "  llegadas[t+demora] = Q\n  n_pedidos += 1", C_SIDE, fs=8.5)
+n_pedido = caja(XR, 92, WR, 13,
+                "Q = máx(0, S − I)\nredondeo ↑ a cajas de 30\nsi Q>0:\n  demora = 3+round(u)\n"
+                "  llegadas[t+demora] = Q\n  n_pedidos += 1", C_SIDE, fs=8)
 
 # ---- Cierre ----
 n_close = caja(XM, 50, W, 7, "⑤ CIERRE de la réplica", C_CLOSE, bold=True, fs=10)

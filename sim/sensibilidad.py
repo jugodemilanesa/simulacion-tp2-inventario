@@ -96,8 +96,8 @@ def sensibilidad_costo_unitario(costos_unitarios, n_replicas=20):
     out = {}
     for c in costos_unitarios:
         p = config.PRECIO_VENTA - c
-        act = correr_escenario(lambda u: order_up_to(obj_actual), n_replicas, stock0, h, p, K)
-        mod = correr_escenario(lambda u: order_up_to(CA), n_replicas, stock0, h, p, K)
+        act = correr_escenario(lambda u: order_up_to(obj_actual, config.LOTE_PEDIDO), n_replicas, stock0, h, p, K)
+        mod = correr_escenario(lambda u: order_up_to(CA, config.LOTE_PEDIDO), n_replicas, stock0, h, p, K)
         out[c] = {"actual": resumen(*act)["costo_medio"],
                   "modelo_a": resumen(*mod)["costo_medio"]}
     return out

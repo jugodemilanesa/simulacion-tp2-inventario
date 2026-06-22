@@ -2,8 +2,8 @@
 
 Mapa técnico del código para quien va a tocarlo. Todo es Python 3 **solo stdlib**
 (salvo `matplotlib`, instalable por apt, que se usa únicamente para figuras). Para
-el porqué del modelo (costos, distribuciones, política), ver
-`docs/superpowers/specs/2026-06-17-simulacion-tp2-diseno.md`.
+el porqué del modelo (costos, distribuciones, política, trade-off), ver
+`docs/entrega2-secciones-faltantes.md` y `README.md`.
 
 ---
 
@@ -52,23 +52,24 @@ Ideas que definen la arquitectura:
 
 | Módulo | Qué hace | Funciones / símbolos públicos clave | Depende de |
 |---|---|---|---|
-| `config.py` | Único lugar de parámetros: semilla, horizonte, ajustes Fisk, demora, costos (anclados al precio de venta; sucursal franquicia), niveles a barrer. | Constantes: `SEMILLA_BASE`, `FECHA_INICIO`, `HORIZONTE_DIAS`, `DEMANDA_LV/SD`, `DEMORA_MIN/MAX`, `PERIODO_REVISION_DIAS`, `NIVEL_SERVICIO` (=0.99), `PRECIO_VENTA` (=1450), `COSTO_UNITARIO` (=800), `H_ALMACEN` (=0.66), `P_VENTA_PERDIDA` (=`PRECIO_VENTA−COSTO_UNITARIO`=650), `K_PEDIDO` (=3000), `S_NIVELES`, `PILOTO_REPLICAS`, `PRECISION_REL`, `CONFIANZA` | `datetime` |
+| `config.py` | Único lugar de parámetros: semilla, horizonte, ajustes Fisk, demora, costos (anclados al precio de venta; sucursal franquicia), nivel objetivo, lote, niveles a barrer. | Constantes: `SEMILLA_BASE`, `FECHA_INICIO`, `HORIZONTE_DIAS`, `DEMANDA_LV/SD`, `DEMORA_MIN/MAX`, `PERIODO_REVISION_DIAS`, `NIVEL_SERVICIO` (=0.99, **solo override/referencia**: el servicio óptimo es endógeno por ratio crítico), `CA_MODELO_A` (=270, óptimo por simulación), `LOTE_PEDIDO` (=30, pedido por cajas), `PRECIO_VENTA` (=1450), `COSTO_UNITARIO` (=800), `H_CAPITAL` (=0.66, piso de capital), `H_ALMACEN` (=6.6, **operativo adoptado** = capital + costo sombra de surtido), `P_VENTA_PERDIDA` (=`PRECIO_VENTA−COSTO_UNITARIO`=650), `K_PEDIDO` (=3000), `S_NIVELES`, `PILOTO_REPLICAS`, `PRECISION_REL`, `CONFIANZA` | `datetime` |
 | `sim/calendario.py` | Calendario del horizonte y predicados de día. | `es_finde(f)`, `es_lunes(f)`, `fechas_horizonte(inicio, n) -> [date]` | `datetime` |
 | `sim/rng.py` | Streams pseudoaleatorios independientes y reproducibles; uniforme abierto en (0,1). | `secuencias_replica(semilla, n_dias, n_pedidos) -> (us_demanda, us_demora)`, `secuencia_pedido(semilla, n_pedidos) -> us_pedido`, `_uniforme_abierto(rnd)` | `random` |
 | `sim/demanda.py` | Demanda diaria por transformada inversa de la Fisk (log-logística). | `fisk_inversa(u, c, beta, loc)`, `demanda_dia(u, es_finde) -> int` | `config` |
 | `sim/modelo.py` | **El motor.** Simula una réplica día a día; acumula estadísticas. | `simular_replica(S, fechas, us_demanda, us_demora, stock_inicial, politica_pedido=None, registro_stock=None) -> EstadisticasReplica`; dataclass `EstadisticasReplica`; `_demora(u)` | `demanda`, `calendario`, `config` |
 | `sim/costos.py` | Convierte estadísticas de una réplica en costos y métricas. | `costos_replica(st, h, p, K) -> {alm,vp,ped,total}`, `metricas_replica(st) -> {fill_rate,pct_dias_sin_quiebre,sobrante_prom,sobrante_max}` | `statistics` |
-| `sim/politicas.py` | Fábricas de políticas de pedido (inyectables al motor). | `order_up_to(CA)`, `traza(pedidos)`, `objetivo_ruidoso(uniformes, pmf_objetivos)`, `empirica(uniformes, pmf)`, `construir_pmf(cantidades)`, `muestrear_pmf(u, pmf)` | `collections` |
-| `sim/nivel_objetivo.py` | Calcula el CA canónico del Modelo A por fórmula. | `nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None, semilla=None) -> int`, `momentos_diarios(semilla)` | `demanda`, `rng`, `config`, `statistics.NormalDist` |
+| `sim/politicas.py` | Fábricas de políticas de pedido (inyectables al motor). | `order_up_to(CA, lote=1)` (redondea el pedido ↑ al múltiplo de `lote`; el estudio usa `lote=30`), `traza(pedidos)`, `objetivo_ruidoso(uniformes, pmf_objetivos)`, `empirica(uniformes, pmf)`, `construir_pmf(cantidades)`, `muestrear_pmf(u, pmf)` | `collections`, `math` |
+| `sim/nivel_objetivo.py` | Calcula el CA canónico del Modelo A por fórmula (servicio óptimo endógeno por ratio crítico). | `nivel_objetivo_canonico(nivel_servicio=None, periodo=None, demora=None, semilla=None, h=None, p=None) -> int`, `momentos_diarios(semilla)` | `demanda`, `rng`, `config`, `statistics.NormalDist` |
+| `sim/pruebas_aleatorios.py` | Pruebas estadísticas de los pseudoaleatorios del motor (cap. 2 del libro): medias, varianza, Chi-cuadrada y corridas. χ²-inversa por gamma incompleta (sin scipy), validada contra tablas. | `prueba_medias`, `prueba_varianza`, `prueba_chi_cuadrada`, `prueba_corridas`, `correr_todas(rs)`, `numeros_del_estudio(n_replicas=50)`, `chi2_cdf`, `chi2_ppf` | `math`, `random`, `statistics`, `config`, `rng` |
 | `sim/comparacion.py` | Corre escenarios con CRN, resume con IC y compara apareado. | `correr_escenario(construir_politica, n_replicas, stock_inicial, h, p, K) -> (costos_tot, filas)`, `resumen(costos_tot, filas)`, `diferencia_apareada(costos_a, costos_b)` | `modelo`, `rng`, `costos`, `calendario`, `experimento._t`, `config` |
-| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual) para CLI y reporte; caracteriza el objetivo implícito real. Corre **dos `order_up_to`**: el actual (objetivo de-facto ~383 = `round(defacto["mediana_sin_atip"])`) y el Modelo A (CA de fórmula). | `correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `CA`, **`objetivo_actual`**, `n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`, `stock_inicial`, `defacto`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
+| `sim/escenarios.py` | Orquesta el estudio comparativo (Modelo A vs situación actual) para CLI y reporte; caracteriza el objetivo implícito real. Corre **dos `order_up_to(·, lote=30)`**: el actual (objetivo de-facto ~383 = `round(defacto["mediana_sin_atip"])`) y el Modelo A (`CA_MODELO_A`=270; corrobora con la fórmula ≈309). | `correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipico=500) -> dict` (claves: `CA`, `CA_formula`, **`objetivo_actual`**, `n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`, `stock_inicial`, `defacto`), `objetivo_defacto(pedidos, umbral_atipico=500) -> dict` | `statistics`, `dataio`, `politicas`, `nivel_objetivo`, `comparacion`, `config` |
 | `sim/validacion.py` | Valida el modelo contra la realidad. **Validación principal: reconciliación semanal** (el stock cierra). Demanda agregada y trayectoria de stock quedan como diagnóstico secundario. | `reconciliar_semanal(pedidos, ventas, umbral=80) -> dict` (leaks, n_consistentes, anomalías), `comparar_politica_actual(ventas_reales, stock_inicial, S_actual=380, n_replicas=30)`, `validar_trayectoria_stock(pedidos_reales, stock_inicial, n_replicas=30)` | `modelo`, `rng`, `politicas`, `calendario`, `config`, `statistics` |
 | `sim/experimento.py` | Barrido de niveles S: piloto, dimensionamiento de N, barrido final, IC. | `correr_replicas(S, n, h, p, K, stock_inicial=None)`, `piloto_por_nivel(...)`, `calcular_n(...)`, `calcular_n_por_nivel(...)`, `barrido(...)`, `_t(gl, confianza)` | `modelo`, `rng`, `costos`, `calendario`, `config` |
 | `sim/sensibilidad.py` | Análisis de sensibilidad: S óptimo según razón p/h; brecha actual vs Modelo A según el costo unitario de transferencia. El actual también es un `order_up_to` al objetivo de-facto (~383). | `optimo_por_ratio(ratios, S_niveles, n_replicas, h_base)`, `sensibilidad_costo_unitario(costos_unitarios, n_replicas=20)` | `experimento`, `comparacion`, `politicas`, `nivel_objetivo`, `dataio`, `config` |
 | `sim/reporte.py` | Genera reporte HTML autocontenido con figuras embebidas (base64). | `generar_html(ruta="results/reporte.html", n_replicas=50) -> ruta` | `escenarios`, `validacion`, `sensibilidad`, `matplotlib`, `config` |
 | `sim/dataio.py` | Carga CSV de entrada y exporta el barrido. | `cargar_ventas`, `cargar_demoras`, `cargar_pedidos`, `cargar_stock_inicial`, `exportar_barrido(res, path)` | `csv`, `datetime` |
 | `preparar_datos.py` | Convierte los Excel de la sucursal a los CSV/TXT de entrada (parsea .xlsx con zipfile+ElementTree, solo stdlib). | `main()`, `leer_hoja`, `ventas_diarias`, `stock_inicial`, `demoras`, `pedidos_semanales` | `zipfile`, `xml`, `csv`, `datetime` |
-| `run.py` | CLI: subcomandos `comparacion / reporte / validacion / sensibilidad / experimento`. | `cmd_comparacion`, `cmd_reporte`, `cmd_validacion`, `cmd_sensibilidad`, `cmd_experimento` | todo lo de arriba, `argparse`, `matplotlib` |
+| `run.py` | CLI: subcomandos `comparacion / pruebas / reporte / validacion / sensibilidad / experimento`. | `cmd_comparacion`, `cmd_pruebas`, `cmd_reporte`, `cmd_validacion`, `cmd_sensibilidad`, `cmd_experimento` | todo lo de arriba, `argparse`, `matplotlib` |
 
 ---
 
@@ -92,8 +93,9 @@ Estado: `I` = stock a mano; `llegadas` = dict `{índice_día -> cantidad que lle
 4. **Emisión de pedido (solo lunes, después de vender).** `Q = politica_pedido(I, idx_pedido)`.
    Si `Q > 0`, se sortea la demora (`_demora(us_demora[idx])` ∈ {3,4}) y se agenda la
    recepción en `llegadas[t + demora]`; se incrementa `n_pedidos` e `idx_pedido`. Si
-   `politica_pedido` es `None`, el motor usa por defecto el **Modelo A canónico**
-   `Q = máx(0, S − I)`.
+   `politica_pedido` es `None`, el motor usa por defecto `Q = máx(0, S − I)` **sin
+   redondeo** (camino usado por algunos tests). El estudio, en cambio, inyecta siempre
+   `order_up_to(S, lote=30)`, que **redondea el pedido hacia arriba a cajas de 30**.
 
 Al cierre de cada día se acumula `dias_inventario += I` (base de `h·Σstock`). Si se
 pasó `registro_stock` (una lista), se le agrega el stock de fin de día — sirve para
@@ -110,10 +112,12 @@ La conversión a $ y métricas la hace después `sim/costos.py`.
 Esto es lo que desacopla el motor de los modelos de reposición. Cada fábrica
 devuelve un callable con la firma uniforme `politica(I, idx) -> Q`:
 
-- **`order_up_to(CA)`** — `máx(0, CA − I)`. **Es la única política que usa el estudio
-  base.** Se instancia **dos veces**: una al **objetivo de-facto** (~383, situación
-  actual) y otra al **CA de fórmula** (Modelo A). El motor por sí solo no distingue
-  "actual" de "Modelo A": ambos son el mismo callable order-up-to con distinto nivel.
+- **`order_up_to(CA, lote=1)`** — `máx(0, CA − I)` redondeado ↑ al múltiplo de `lote`.
+  **Es la única política que usa el estudio base**, con `lote=30` (pedido por cajas). Se
+  instancia **dos veces**: una al **objetivo de-facto** (~383, situación actual) y otra al
+  **CA óptimo** (Modelo A = 270). El motor por sí solo no distingue "actual" de "Modelo A":
+  ambos son el mismo callable order-up-to con distinto nivel → **es el mismo modelo (R,S),
+  no dos modelos rivales**.
 - **`traza(pedidos)`** — situación actual *trace-driven*: reemite el pedido real
   histórico `pedidos[idx]` (el más fiel; valida la dinámica observada). Función de
   librería; **no se usa en el caso base** (sí en `validacion.validar_trayectoria_stock`).
@@ -171,8 +175,10 @@ donde `T` = período de revisión (7 días), `L` = demora esperada (promedio de
 `DEMORA_MIN`/`MAX` = 3.5). `momentos_diarios(semilla)` estima por **Monte Carlo**
 (`_N_MUESTRAS = 100_000`) la media y el desvío diarios para L–V y S–D. Sobre el
 intervalo de protección `T+L` se compone la demanda con peso semanal 5/7 L–V y 2/7
-S–D para obtener `μ` y `var`; `z = NormalDist().inv_cdf(NIVEL_SERVICIO)`. Devuelve el
-CA redondeado (entero).
+S–D para obtener `μ` y `var`. El factor `z` sale del **nivel de servicio óptimo
+endógeno** (ratio crítico de Newsvendor `CR = p/(p + h·T)`, no un 99% fijo): con `h=6.6`
+da `CR ≈ 0.934`, `z ≈ 1.5` → **CA ≈ 309**. La simulación lo refina a **270** (`CA_MODELO_A`).
+Devuelve el CA de fórmula redondeado (entero).
 
 ---
 
@@ -190,16 +196,16 @@ CA redondeado (entero).
   marginales por separado. `significativa` = el IC de la diferencia no contiene 0.
 
 `sim/escenarios.py:correr_estudio` arma con esto **dos escenarios apareados, ambos
-`order_up_to`**: `actual` (order-up-to al objetivo de-facto `objetivo_actual` =
-`round(defacto["mediana_sin_atip"])` ≈ 383) y `modelo_a` (order-up-to al CA de fórmula
-= 339). Calcula la `dif` apareada (`actual − modelo_a`) y devuelve el dict que consumen
-tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos muestren
-exactamente los mismos números. Claves del dict: **`CA`, `objetivo_actual`,
-`n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`, `stock_inicial`,
-`defacto`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`, ni la PMF de objetivos
-ruidosos). Como ambos son order-up-to al 100% de servicio (Caprese nunca quebró), la
-brecha es **solo capital inmovilizado**: mantener ~383 cuesta más almacenamiento que el
-CA óptimo 339 sin perder ventas. Antes de correr, `objetivo_defacto(pedidos,
+`order_up_to(·, lote=30)`**: `actual` (order-up-to al objetivo de-facto `objetivo_actual` =
+`round(defacto["mediana_sin_atip"])` ≈ 383) y `modelo_a` (order-up-to al `CA_MODELO_A` = 270;
+`CA_formula` ≈ 309 corrobora). Calcula la `dif` apareada (`actual − modelo_a`) y devuelve el
+dict que consumen tanto el CLI (`cmd_comparacion`) como el reporte HTML — garantiza que ambos
+muestren exactamente los mismos números. Claves del dict: **`CA`, `CA_formula`,
+`objetivo_actual`, `n_replicas`, `h`, `actual`, `modelo_a`, `dif`, `pmf`, `pedidos`,
+`stock_inicial`, `defacto`** (ya **no** `trace`/`empirica`/`dif_emp`/`dif_trace`, ni la PMF de
+objetivos ruidosos). A `h = 6.6` la brecha **no** es solo capital: el de-facto ~383 da 100% de
+servicio (fill 1,000) y el Modelo A 270 resigna ~1% (fill 0,992) a cambio de ~29% menos costo
+→ es un **trade-off servicio↔costo**. Antes de correr, `objetivo_defacto(pedidos,
 umbral_atipico)` caracteriza el objetivo implícito real (mediana/media/desvío con y sin
 atípicos, nº de atípicos, y correlación pedido-stock — ~−0,46 sin atípicos); su salida
 queda en la clave **`defacto`** y de ahí sale el nivel de-facto (`mediana_sin_atip`) y
@@ -232,24 +238,31 @@ data/*.xlsx ──preparar_datos.py──> data/*.csv + stock_inicial.txt ──
 
 Como la sucursal es **franquicia**, los costos se anclan al precio de transferencia
 que paga al central (`COSTO_UNITARIO = 800`) y al PVP (`PRECIO_VENTA = 1450`):
-`P_VENTA_PERDIDA = 1450 − 800 = 650` (margen perdido por quiebre), `H_ALMACEN = 0.66`
-$/emp·día, `K_PEDIDO = 3000` por pedido.
+`P_VENTA_PERDIDA = 1450 − 800 = 650` (margen perdido por quiebre), `K_PEDIDO = 3000` por
+pedido, y el pedido se hace **por cajas** (`LOTE_PEDIDO = 30`, redondeo ↑).
 
-El almacenamiento `H_ALMACEN = 0.66` $/emp·día es **capital inmovilizado** (≈ `i·c/365`
-con tasa de mantenimiento `i ≈ 0.30`): cada empanada en stock es plata pagada al central
-que no rota. El estudio valida y afina: la reconciliación semanal
-(`validacion.reconciliar_semanal`) muestra que los pedidos siguen al consumo (leak ≈ 0).
+El almacenamiento tiene **dos valores**: `H_CAPITAL = 0.66` $/emp·día es el **piso de
+capital** (≈ `i·c/365` con `i ≈ 0.30`); `H_ALMACEN = 6.6` es el **valor operativo
+adoptado** = capital + **costo sombra de oportunidad de surtido** (el capital en Caprese
+de baja rotación podría rotar en un sabor de mayor salida; tasa implícita `i ≈ 300%`/año).
+El freezer **no** es restricción → el costo de mantener de más es de capital/surtido, no de
+espacio. Con `h = 6.6` la razón `p/h ≈ 98` y el servicio óptimo deja de ser 99% fijo: es
+**endógeno** (ratio crítico). El estudio concluye en un **trade-off servicio↔costo** (no
+"validar+afinar"): con servicio pleno el ~383 es near-óptimo; valuando el capital al costo de
+surtido, el óptimo baja a 270 y ahorra ~29% resignando ~1% de servicio. La reconciliación
+semanal (`validacion.reconciliar_semanal`) muestra que los pedidos siguen al consumo (leak ≈ 0).
 
-Dos parámetros quedan abiertos a **sensibilidad**:
+Parámetros abiertos a **sensibilidad**:
 
-- **Costo unitario de transferencia (`COSTO_UNITARIO = 800`)** — es confidencial y
-  fija la venta perdida `P_VENTA_PERDIDA = PRECIO_VENTA − c`. Se barre en
-  `sim/sensibilidad.py:sensibilidad_costo_unitario`, que mide cómo cambia la brecha
-  actual vs Modelo A al mover `c`.
-- **Nivel de servicio (`NIVEL_SERVICIO = 0.99`)** — fija el `z` con que se calcula el
-  CA (`CA = μ_{T+L} + z·σ_{T+L}` → CA = 339). El 99% sale de que `p/h ≈ 985` empuja el
-  óptimo a un nivel alto. La robustez del nivel objetivo frente a la razón `p/h` se
-  explora con `sim/sensibilidad.py:optimo_por_ratio`.
+- **Costo unitario de transferencia (`COSTO_UNITARIO = 800`)** — confidencial; fija la venta
+  perdida `P_VENTA_PERDIDA = PRECIO_VENTA − c`. Se barre en
+  `sim/sensibilidad.py:sensibilidad_costo_unitario`.
+- **`h` como precio sombra** — de `H_CAPITAL` (0.66, capital puro) hasta `H_ALMACEN` (6.6,
+  surtido pleno). Hay un **break-even**: con capital puro el de-facto gana; recién valuando
+  el costo de surtido conviene afinar. Se explora con `sim/sensibilidad.py:sensibilidad_h` /
+  `optimo_s_por_h` / `optimo_por_ratio`.
+- **`NIVEL_SERVICIO = 0.99`** queda solo como **override/referencia**: el servicio óptimo es
+  endógeno (ratio crítico).
 
 ---
 
@@ -267,7 +280,9 @@ Dos parámetros quedan abiertos a **sensibilidad**:
 | Cambiar la **sensibilidad** (S óptimo por p/h, o brecha vs costo unitario) | `sim/sensibilidad.py:optimo_por_ratio` / `sensibilidad_costo_unitario` |
 | Agregar/cambiar una **figura o sección del reporte** | `sim/reporte.py` |
 | Cambiar cómo se dimensiona N o se barre S | `sim/experimento.py` |
-| Cambiar el cálculo del CA | `sim/nivel_objetivo.py` |
+| Cambiar el cálculo del CA (fórmula / ratio crítico) | `sim/nivel_objetivo.py` |
+| Cambiar el **tamaño de caja** del pedido (redondeo) | `config.py:LOTE_PEDIDO` (lo consumen `escenarios`/`experimento`/`sensibilidad` vía `order_up_to(·, lote)`) |
+| Correr/ajustar las **pruebas de pseudoaleatorios** | `sim/pruebas_aleatorios.py` (`run.py pruebas`) |
 | Cambiar el parsing de los Excel de entrada | `preparar_datos.py` |
 | Agregar un subcomando de CLI | `run.py` |
 
@@ -284,11 +299,12 @@ python3 preparar_datos.py
 Comandos del CLI (`run.py`):
 
 ```bash
-python3 run.py comparacion [--replicas N]   # Actual (order-up-to de-facto ~383) vs Modelo A (CA=339); diferencia apareada
+python3 run.py comparacion [--replicas N]   # Actual (order-up-to de-facto ~383) vs Modelo A (CA=270); diferencia apareada
+python3 run.py pruebas      [--replicas N]   # pruebas de pseudoaleatorios (medias, varianza, chi², corridas)
 python3 run.py reporte      [--replicas N]   # genera results/reporte.html
 python3 run.py validacion                    # reconciliación semanal (stock cierra) + demanda agregada
-python3 run.py sensibilidad                  # S óptimo por razón p/h; brecha actual vs Modelo A según costo unitario
-python3 run.py experimento                   # piloto → dimensiona N → barrido S → S óptimo + costo_vs_S.png
+python3 run.py sensibilidad                  # S óptimo por p/h; precio sombra de h; brecha vs costo unitario
+python3 run.py experimento                   # piloto → dimensiona N (se adopta 50) → barrido S → S óptimo + costo_vs_S.png
 ```
 
 `--replicas` por defecto = 50 en `comparacion` y `reporte`.

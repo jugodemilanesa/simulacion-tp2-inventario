@@ -4,6 +4,7 @@ from sim.rng import secuencias_replica
 from sim.modelo import simular_replica
 from sim.costos import costos_replica, metricas_replica
 from sim.calendario import fechas_horizonte
+from sim.politicas import order_up_to
 import config
 
 # t de Student aprox (95%) por gl; fallback 1.96 para gl grande
@@ -32,7 +33,8 @@ def correr_replicas(S, n_replicas, h, p, K, stock_inicial=None):
     for r in range(n_replicas):
         us_d, us_dem = secuencias_replica(config.SEMILLA_BASE + r,
                                           config.HORIZONTE_DIAS, n_pedidos_max)
-        st = simular_replica(S, fechas, us_d, us_dem, stock_inicial)
+        st = simular_replica(None, fechas, us_d, us_dem, stock_inicial,
+                             politica_pedido=order_up_to(S, config.LOTE_PEDIDO))
         fila = costos_replica(st, h, p, K)
         fila.update(metricas_replica(st))
         fila["demanda_total"] = st.demanda_total

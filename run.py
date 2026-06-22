@@ -109,6 +109,29 @@ def cmd_sensibilidad(args):
               f"| ModeloA={v['modelo_a']:.0f} | ahorro {ahorro:.0f}%")
 
 
+def cmd_pruebas(args):
+    """Pruebas estadísticas de los números pseudoaleatorios (cap. 2 del libro) sobre
+    el flujo real del motor (Mersenne Twister MT19937, semilla SEMILLA_BASE)."""
+    from sim.pruebas_aleatorios import correr_todas, numeros_del_estudio
+    nums = numeros_del_estudio(n_replicas=args.replicas)
+    print(f"Generador del motor: Mersenne Twister (MT19937) de random, "
+          f"semilla {config.SEMILLA_BASE}; período 2^19937−1.")
+    print(f"Se prueban los r_i en (0,1) que consume el estudio ({args.replicas} réplicas, CRN), "
+          f"con el mismo criterio que la cátedra aplicó en Excel (α=0,05).\n")
+    for flujo, rs in [("FLUJO DEMANDA", nums["demanda"]), ("FLUJO DEMORA", nums["demora"])]:
+        print(f"── {flujo}  (n = {len(rs)} números) " + "─" * 20)
+        for res in correr_todas(rs):
+            est = res.get("estadistico", res.get("z0"))
+            extra = (f"∈[{res['li']:.4f},{res['ls']:.4f}]" if "li" in res else
+                     f"< crít {res['critico']:.2f}" if "critico" in res else
+                     f"|Z0|<{res['zc']:.2f}")
+            print(f"  {'OK ' if res['pasa'] else 'NO '}| {res['prueba']:<38} "
+                  f"estad={est:.4f}  {extra}")
+        print()
+    print("Si las cuatro pruebas pasan, los números son aptos para la simulación "
+          "(uniformidad + independencia), coherente con la bibliografía.")
+
+
 def cmd_experimento(args):
     os.makedirs("results", exist_ok=True)
     from sim.nivel_objetivo import nivel_objetivo_canonico
@@ -118,17 +141,20 @@ def cmd_experimento(args):
     sombra = args.h_mult != 1.0
     CA = nivel_objetivo_canonico()
     obj = round(objetivo_defacto(cargar_pedidos("data/pedidos_reales.csv"))["mediana_sin_atip"])
+    stock0 = cargar_stock_inicial("data/stock_inicial.txt")   # real (367), igual que la comparación
     # se incluyen los dos niveles de referencia (CA de fórmula y de-facto) como
     # puntos explícitos del barrido, para leer dónde caen frente al óptimo.
     niveles = sorted(set(config.S_NIVELES) | {CA, obj})
 
     rotulo_h = f"H×{args.h_mult:g} (h={h:.2f}, i≈{i_anual:.0%})"
     piloto = piloto_por_nivel(niveles, config.PILOTO_REPLICAS,
-                              h, config.P_VENTA_PERDIDA, config.K_PEDIDO)
+                              h, config.P_VENTA_PERDIDA, config.K_PEDIDO, stock_inicial=stock0)
     n_por_nivel, N = calcular_n_por_nivel(piloto, config.PRECISION_REL, config.CONFIANZA)
+    N_adopt = max(N, 50)        # el criterio por varianza exige ≥N; se adopta 50 (base de verdad)
     print(f"Barrido de {len(niveles)} niveles ({niveles[0]}…{niveles[-1]}) con {rotulo_h}, "
-          f"N = {N} réplicas por nivel (calculado por varianza, IC {config.CONFIANZA:.0%})")
-    res = barrido(niveles, N, h, config.P_VENTA_PERDIDA, config.K_PEDIDO)
+          f"N = {N_adopt} réplicas por nivel (criterio por varianza exige ≥{N}; se adopta "
+          f"{N_adopt}, IC {config.CONFIANZA:.0%})")
+    res = barrido(niveles, N_adopt, h, config.P_VENTA_PERDIDA, config.K_PEDIDO, stock_inicial=stock0)
     sufijo = f"_hx{args.h_mult:g}" if sombra else ""
     exportar_barrido(res, f"results/barrido{sufijo}.csv")
     S_opt = min(res, key=lambda S: res[S]["media_total"])
@@ -166,7 +192,7 @@ def cmd_experimento(args):
         plt.plot(S, res[S]["media_total"], "o", color=col, ms=8, zorder=4)
         plt.text(S, plt.ylim()[1], f" {txt}", color=col, fontsize=8, va="top", rotation=90)
     plt.xlabel("Nivel objetivo S (empanadas)"); plt.ylabel("Costo total medio ($)")
-    plt.title(f"Barrido del nivel objetivo con {rotulo_h} — {len(niveles)} valores, N={N} (IC 95%)")
+    plt.title(f"Barrido del nivel objetivo con {rotulo_h} — {len(niveles)} valores, N={N_adopt} (IC 95%)")
     plt.legend(); plt.grid(True, alpha=0.3)
     plt.savefig(f"results/costo_vs_S{sufijo}.png", dpi=130, bbox_inches="tight")
     plt.close()
@@ -183,6 +209,9 @@ if __name__ == "__main__":
     pr.add_argument("--replicas", type=int, default=50)
     pr.set_defaults(func=cmd_reporte)
     sub.add_parser("validacion").set_defaults(func=cmd_validacion)
+    pp = sub.add_parser("pruebas", help="pruebas de pseudoaleatorios (medias, varianza, chi², corridas)")
+    pp.add_argument("--replicas", type=int, default=50)
+    pp.set_defaults(func=cmd_pruebas)
     ps = sub.add_parser("sensibilidad", help="sensibilidad a H (precio sombra) y al costo unitario")
     ps.add_argument("--replicas", type=int, default=50)
     ps.set_defaults(func=cmd_sensibilidad)

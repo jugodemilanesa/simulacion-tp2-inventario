@@ -15,14 +15,14 @@ a un nivel `CA`). El barrido de `S` quedó como soporte exploratorio.
 
 ## Documentos clave
 
-- **Diseño (spec) vigente:** `docs/superpowers/specs/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
-- **Plan de implementación vigente:** `docs/superpowers/plans/2026-06-20-analisis-situacion-actual-vs-modelo-a.md`.
-- **Doc final (entregable académico):** `docs/TRABAJO-FINAL.md` (TP1 + 10 etapas TP2).
+- **TP1 (fuente FIRME):** `bibliografia/UTN-Simulación-TPI1-Grupo_Farming Simulator 2008-1.pdf` — válido hasta "Generación de valores". **Todo lo de "ENTREGA 2" en adelante es BORRADOR** (NO usar como verdad).
+- **Secciones de E2 (entregable, para pegar al docx):** `docs/entrega2-secciones-faltantes.md` (números canónicos: 50 réplicas, actual 383 + cajas de 30, Modelo A=270, ~29 %).
+- **Reescrituras del TP1 (para alinear el PDF):** `docs/reescrituras-tp1.md`.
 - **README (explicación simple para cualquiera):** `README.md`.
 - **Mapa técnico del código:** `docs/ARQUITECTURA.md`.
+- **Diagrama del algoritmo:** `docs/diagrama-replica.md` (+ `results/diagrama_replica.png`).
 - **Consigna:** `bibliografia/Lineamientos Actividad N° 2 .pdf`.
 - **Bibliografía de la cátedra (modelos de inventario):** `bibliografia/Ejemplo Inventario PV MF.xlsx` (Modelo A resuelto + metodología de IC), `bibliografia/*evento a evento*`.
-- **Spec/plan del enfoque ANTERIOR (histórico):** `docs/superpowers/{specs,plans}/2026-06-17-*`.
 
 Convención de carpetas: **`docs/` = solo producción del grupo** (entregables, borradores,
 diagramas). **`bibliografia/` = material de referencia** (libros, consigna, extractos).

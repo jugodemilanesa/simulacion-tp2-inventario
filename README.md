@@ -3,13 +3,12 @@
 Trabajo Práctico Integrador N°2 de **Simulación** — UTN FRRe, 2026.
 Cátedra Vecchi / Aquino. Grupo *Farming Simulator 2008*. Continúa el caso del TP1.
 
-Este proyecto usa una **simulación por computadora** para estudiar cómo conviene
-pedir stock en una sucursal de franquicia. La forma actual de pedir es **razonable y
-near-óptima**: apunta a un nivel sensato (~383), **mantiene 100% de servicio** (nunca
-deja un cliente sin empanada) y ya está **cerca del óptimo de costo** (~320–340). El
-objetivo es **validar y afinar** esa práctica: confirmar con números que es sana y
-mostrar que una política **principista y reproducible** (CA=339) da el **mismo
-servicio** con un poco **menos de capital inmovilizado**.
+Este proyecto usa una **simulación por computadora** para estudiar cómo conviene pedir
+stock en una sucursal de franquicia. La forma actual de pedir **da 100% de servicio**
+(nunca deja a un cliente sin empanada), apuntando a un nivel alto (~383). La pregunta del
+estudio es cuánto **cuesta** ese servicio pleno: modelamos la práctica actual **fiel a la
+realidad** y la comparamos con la **misma política afinada al nivel de costo mínimo**. La
+respuesta es un **trade-off servicio↔costo**, no un veredicto único.
 
 ---
 
@@ -24,23 +23,22 @@ transferencia de $800** (la vende al público a **$1450**). O sea: cada empanada
 deja un **margen de $650**, y cada vez que un cliente quiere una y no hay, ese margen
 **se pierde**.
 
-El local repone stock **una vez por semana, los lunes**, apuntando a un nivel **sensato**
-de alrededor de **383 empanadas**. Lo notable de Caprese es que, con ese nivel, **nunca
-quiebra stock**: el stock diario nunca baja de **29 empanadas** (mínimo histórico), así
-que **siempre hay para vender** y el servicio es del **100%**. La contracara es que ese
-colchón cómodo deja un poco de **capital inmovilizado**: stock comprado que rota lento y
-espera en el freezer.
+El local repone stock **una vez por semana, los lunes**, apuntando "a ojo" a un nivel alto
+de alrededor de **383 empanadas**, y **pide por cajas** (en los datos los pedidos son
+múltiplos de 30). Lo notable de Caprese es que, con ese nivel, **nunca quiebra stock**: el
+stock diario nunca baja de **29 empanadas** (mínimo histórico), así que **siempre hay para
+vender** y el servicio es del **100%**. La contracara es que ese colchón cómodo deja mucho
+**capital inmovilizado**: stock comprado que rota lento y espera en el freezer.
 
-> **Importante:** revisando la reconciliación semanal de los datos, el stock cierra
-> bien en **29 de 33 semanas**. El único "agujero" global se concentra en un **ajuste
-> de inventario de enero**, no en faltantes de producto.
+> **Importante:** revisando la reconciliación semanal de los datos, el stock cierra bien en
+> **29 de 33 semanas**. El único "agujero" global se concentra en un **ajuste de inventario
+> de enero**, no en faltantes de producto.
 
 Queremos dos cosas:
 
-1. **Validar** que la forma actual es sana: que efectivamente da 100% de servicio y que
-   su costo está cerca del óptimo.
-2. **Afinarla** con una regla **principista y reproducible** (CA=339) y medir cuánto
-   capital se libera manteniendo el mismo servicio.
+1. **Modelar fiel la práctica actual** y medir su costo y su servicio.
+2. **Compararla con la misma política afinada** (el nivel de costo mínimo) y ver cuánto
+   capital se libera y a costa de qué.
 
 ### Por qué elegimos Caprese (justificación metodológica)
 
@@ -49,79 +47,72 @@ quiebra stock**. Y eso es clave para que el estudio sea válido.
 
 Lo que el local registra son **ventas**, no **demanda**. Y se cumple siempre que
 **ventas = mín(demanda, stock)**: solo se vende lo que la gente pide *y* lo que hay en
-góndola. Las dos cantidades **coinciden únicamente cuando nunca falta stock**. Si en
-algún momento el stock llega a cero, las ventas registradas quedan **censuradas** (venta
-< demanda): se perdieron clientes que querían comprar y no aparecen en ningún lado, así
-que el dato **subestima** la demanda real y no sirve para ajustar las distribuciones.
+góndola. Las dos cantidades **coinciden únicamente cuando nunca falta stock**. Si en algún
+momento el stock llega a cero, las ventas registradas quedan **censuradas** (venta <
+demanda): se perdieron clientes que querían comprar y no aparecen en ningún lado, así que
+el dato **subestima** la demanda real y no sirve para ajustar las distribuciones.
 
 Caprese **nunca llega a cero** (stock diario mínimo 29), entonces para este sabor
-**ventas = demanda real**: el dato está **completo, no censurado**. Por eso podemos
-ajustar con confianza las distribuciones de demanda del TP1 y simular de forma honesta.
-Los sabores de **alta rotación que sí quiebran** registran venta < demanda (dato
-censurado) y por eso **quedan fuera** de este estudio: con ellos no sabríamos cuánta
-demanda real hubo los días que faltó producto.
+**ventas = demanda real**: el dato está **completo, no censurado**. Por eso podemos ajustar
+con confianza las distribuciones de demanda del TP1 y simular de forma honesta. Los sabores
+de **alta rotación que sí quiebran** registran venta < demanda (dato censurado) y por eso
+**quedan fuera** de este estudio.
 
 ---
 
 ## 2. Qué hace la simulación (sin tecnicismos)
 
-El programa **imita la realidad día por día** durante **245 días** (que es la ventana
-de datos que tenemos, del 15/08/2025 al 17/04/2026). Cada día:
+El programa **imita la realidad día por día** durante **245 días** (la ventana de datos que
+tenemos, del 15/08/2025 al 17/04/2026). Cada día:
 
-- **inventa la demanda** de ese día (cuántas empanadas pide la gente) tirando un dato
-  al azar, pero usando las distribuciones de venta reales que medimos en el TP1;
+- **inventa la demanda** de ese día tirando un dato al azar, usando las distribuciones de
+  venta reales que medimos en el TP1;
 - **inventa la demora** del proveedor (3 o 4 días en entregar), también al azar;
 - **vende** lo que puede (si no hay stock, esa venta se pierde: el cliente se va);
-- los lunes **hace el pedido** de reposición;
+- los lunes **hace el pedido** de reposición (por cajas, múltiplos de 30);
 - anota los **costos** del día y cuánto **stock** quedó en inventario.
 
-Como hay azar de por medio, una sola corrida no alcanza: el resultado podría ser
-suerte. Por eso el programa **repite la simulación muchas veces** (llamamos a cada
-repetición una **réplica**, por defecto 50) y promedia. Con esas réplicas calculamos
-un **intervalo de confianza** (un "más/menos" que dice entre qué dos valores está, con
-95% de seguridad, el costo verdadero). Si dos resultados no se pisan, la diferencia es
-**real** y no casualidad.
+Como hay azar de por medio, una sola corrida no alcanza. Por eso el programa **repite la
+simulación 50 veces** (cada repetición es una **réplica**) y promedia. Con esas réplicas
+calculamos un **intervalo de confianza** (un "más/menos" que dice entre qué dos valores
+está, con 95% de seguridad, el costo verdadero). Si dos resultados no se pisan, la
+diferencia es **real** y no casualidad.
 
 > **Todo es reproducible.** El azar arranca siempre de la misma semilla
-> (`SEMILLA_BASE = 12345`), así que cualquiera que corra el programa obtiene
-> **exactamente los mismos números**.
+> (`SEMILLA_BASE = 12345`); cualquiera que corra el programa obtiene **exactamente los
+> mismos números**. Y los números pseudoaleatorios pasan las cuatro pruebas de la
+> bibliografía (medias, varianza, Chi-cuadrada y corridas) — ver `python3 run.py pruebas`.
 
 ---
 
-## 3. Los dos modelos que comparamos
+## 3. Los dos escenarios que comparamos (¡son el mismo modelo!)
 
-### Situación actual
+La operación real ya se comporta como una política **order-up-to** ("revisar cada semana y
+reponer hasta un nivel objetivo"). Por eso **la situación actual y el "Modelo A" no son dos
+modelos distintos: son la misma política, con distinto nivel objetivo**.
 
-Mirando los datos descubrimos que la sucursal **apunta de hecho a un nivel de stock
-razonable**, alrededor de **383 empanadas** (el objetivo de-facto —stock que quedó más
-lo que pidió—). Con ese nivel, Caprese **nunca quiebra**: 100% de servicio, **0 ventas
-perdidas**. La práctica actual es, en los hechos, una política **order-up-to** que
-apunta a ~383.
+### Situación actual (fiel a la realidad)
 
-Por eso la modelamos **fiel**: un **order-up-to al objetivo de-facto (~383)**. Cada
-lunes se repone hasta ~383 mirando el stock que quedó, igual que lo que el local hace en
-la práctica. Ese modelo **reproduce el 100% de servicio real** (cero quiebres) y nos
-deja repetir muchas réplicas para sacar intervalos de confianza. No genera ventas
-perdidas, porque **en la realidad tampoco las hubo**.
+La sucursal apunta de hecho a un nivel de **~383 empanadas** (el objetivo de-facto: stock
+que quedó + lo que pidió). La modelamos tal cual: cada lunes repone hasta **383** (pidiendo
+por cajas de 30), mirando el stock que quedó. Con ese nivel Caprese **nunca quiebra**: 100%
+de servicio, **0 ventas perdidas**, igual que en la realidad. **No pretende ser óptima** —
+es lo que el local hace.
 
-### Modelo A — la forma principista y reproducible ("Pedido Variable, Momento Fijo")
+### Modelo A (la misma política, afinada al costo mínimo)
 
-Es la misma política **order-up-to** ("reponer hasta un nivel"), pero con el objetivo
-calculado por una **regla estándar** en lugar de "a ojo". Cada lunes se pide **lo justo
-para llegar al nivel objetivo**, mirando el stock que quedó. La diferencia con la
-práctica actual **no es la mecánica** (ambas son order-up-to), es **de dónde sale el
-nivel**: en vez del ~383 de-facto, el Modelo A usa un objetivo **derivado de una fórmula
-de nivel de servicio**, que da **un poco más bajo** y libera capital sin perder servicio.
+Es **el mismo order-up-to**, pero con el nivel objetivo elegido para **minimizar el costo**
+en lugar de "a ojo". La diferencia **no es la mecánica** (ambas reponen hasta un nivel),
+es **de dónde sale el nivel**:
 
-> *Ejemplo:* si el objetivo es 339 y hoy quedan 90, se piden 249. Si quedan 300, se
-> piden solo 39. Siempre se llega al mismo nivel, ni más ni menos.
+> *Ejemplo:* si el objetivo es 270 y hoy quedan 90, se piden 180 (6 cajas). Si quedan 260,
+> se piden 30 (1 caja). Siempre se llega al mismo nivel, redondeando por cajas.
 
-Ese nivel objetivo lo llamamos **CA** y **no se elige a dedo**: se calcula con una
-fórmula estándar de **nivel de servicio**. Como acá la **venta perdida es muy cara**
-(perder una venta cuesta el margen, $650, mientras tener stock de más cuesta centavos
-por día → la razón `p/h` ≈ **985**), conviene un nivel de servicio alto, del **99%**.
-Con nuestros datos, esa fórmula da **CA = 339** — apenas por debajo del ~383 de-facto,
-lo justo para bajar el capital inmovilizado manteniendo el 100% de servicio.
+El nivel objetivo (lo llamamos **CA**) **no se elige a dedo**. Primero se calcula con una
+**fórmula estándar de nivel de servicio** (ratio crítico): con nuestros costos da **CA ≈
+309**. Después la **simulación lo refina a CA = 270** (la fórmula sobre-estima porque ignora
+la venta perdida, la asimetría de la demanda y el redondeo por cajas). Que la fórmula y la
+simulación coincidan en dirección es una **doble validación**.
 
 ---
 
@@ -130,78 +121,75 @@ lo justo para bajar el capital inmovilizado manteniendo el 100% de servicio.
 Los costos **no son de juguete**: salen del negocio real de la franquicia, anclados al
 **precio de venta de $1450**:
 
-- **Costo unitario (transferencia central): $800.** Lo que la sucursal le paga al
-  central por cada empanada terminada (~55% del precio de venta).
+- **Costo unitario (transferencia central): $800.** Lo que la sucursal le paga al central
+  por cada empanada terminada (~55% del precio de venta).
 - **Venta perdida: $650.** Es el **margen** que se pierde cuando un cliente quiere una
-  empanada y no hay ($1450 − $800). Es la **penalización unitaria dominante** (muchísimo
-  más cara que el almacenamiento), y por eso es la que justifica apuntar a un servicio
-  alto. En la práctica actual no se materializa (100% de servicio), pero es el riesgo que
-  el nivel objetivo busca evitar.
-- **Almacenamiento: $0,66 por empanada y por día.** Es el **costo de capital
-  inmovilizado** de tener una empanada comprada y guardada un día (no es espacio físico:
-  es la plata que la sucursal ya pagó al central y que queda dormida en stock que rota
-  lento).
-- **Pedido: $3000** por cada reposición. En la práctica es **casi igual en los dos
-  escenarios** (se pide una vez por semana en ambos), así que **no discrimina** entre
-  políticas.
+  empanada y no hay ($1450 − $800).
+- **Almacenamiento: $6,60 por empanada y por día.** Acá está la clave del estudio (ver
+  abajo).
+- **Pedido: $3000** por reposición. Es **casi igual en los dos escenarios** (una vez por
+  semana en ambos), así que **no discrimina** entre políticas.
 
-Como la venta perdida ($650) es **muchísimo más cara** que tener stock de más ($0,66/día),
-la razón `p/h` ≈ **985**: por eso conviene apuntar a un nivel de servicio alto (99%).
+### El costo de almacenamiento como "precio sombra"
 
-**Decisiones que revisamos con sensibilidad.** Un par de números los fijamos como
-supuesto y los **ponemos a prueba** corriendo la simulación con valores distintos:
+El **piso contable** de tener una empanada guardada un día es apenas **$0,66** (el costo
+financiero del capital, `i·c/365` con `i ≈ 30%`/año). Pero el verdadero costo de mantener
+Caprese de más no es ese: el freezer **no es restricción** (Caprese es ~7% de su ocupación
+y casi nunca está lleno), así que el problema no es el espacio sino el **capital**. La plata
+metida en Caprese de baja rotación **podría estar comprando un sabor que se vende mucho
+más rápido**. Ese **costo de oportunidad de surtido** lo incorporamos subiendo el
+almacenamiento a **h = $6,60/día** (una tasa implícita de ~300%/año). Es el valor
+**operativo adoptado**; la sensibilidad (anclada al capital puro) lo justifica.
 
-- El **costo unitario de transferencia `c` ($800)**, que define el margen y, con él, la
-  venta perdida ($650 = $1450 − $800): si el central cambia el precio de transferencia,
-  ¿se sostiene la conclusión?
-- La **razón `p/h`** (qué tan cara es la venta perdida frente al almacenamiento).
+Con `h = 6,60`, la razón `p/h ≈ 98`: la venta perdida sigue siendo más cara que el
+almacenamiento, pero **el nivel de servicio óptimo ya no es un 99% fijo** — pasa a ser
+**endógeno** (lo fija el ratio crítico), y con este `h` baja lo suficiente como para que
+convenga operar más magro que el ~383 actual.
 
-Cambiando estos números arriba y abajo, la conclusión **no cambia**: la práctica actual
-es sana (100% de servicio) y el Modelo A da el **mismo servicio** con un poco menos de
-capital inmovilizado; el óptimo de costo se mantiene en la zona ~320–340.
+**Decisiones que ponemos a prueba con sensibilidad:** el **costo unitario `c` ($800)**, que
+define el margen; y el **valor de `h`** como precio sombra (de capital puro 0,66 hasta el
+operativo 6,6). Con capital puro **no** conviene afinar; recién valuando el costo de
+oportunidad de surtido el Modelo A magro gana — hay un **break-even**.
 
 ---
 
 ## 5. Resultados principales
 
-Salida de `python3 run.py comparacion` (semilla 12345, 50 réplicas):
+Salida de `python3 run.py comparacion` (semilla 12345, 50 réplicas, h = 6,6):
 
 | Escenario | Costo total | Venta perdida | Fill rate | Stock/día |
 |---|---:|---:|---:|---:|
-| Actual (order-up-to ~383)        | $141.844 | $0 | 1,000 | 228 |
-| **Modelo A (CA=339)**            | **$135.912** | **~$988** | **1,000** | **185** |
+| Actual (order-up-to ~383)        | $496.264 | $0 | 1,000 | 242 |
+| **Modelo A (CA=270)**            | **$350.517** | **$31.460** | **0,992** | **133** |
 
-**Conclusiones:**
+**Conclusiones (es un trade-off servicio↔costo):**
 
-- La situación actual cuesta **$141.844** con **$0 de venta perdida** y **100% de
-  servicio**: Caprese nunca quiebra, así que nunca se va un cliente sin empanada. La
-  práctica actual es **razonable y near-óptima**.
-- El **Modelo A** cuesta **$135.912**, también con **100% de servicio** (su venta
-  perdida es de apenas ~$988, despreciable). No mejora el servicio —ya estaba en el
-  techo— sino que **libera capital**: baja el stock promedio de **228 a 185
-  empanadas/día**.
-- La diferencia es **chica y enteramente capital inmovilizado**: comparando réplica por
-  réplica (números aleatorios comunes), el Modelo A cuesta **$5.933 ± $1.181** menos que
-  la práctica actual. Es un **~4% de ahorro**, todo por menos stock dormido (ambos dan
-  el mismo servicio). El intervalo no tapa la brecha, así que la diferencia es **real**,
-  pero **modesta**.
-- La **curva de costo vs. nivel objetivo** tiene su mínimo en la zona **~320–340**; el
-  ~383 de-facto está **apenas por encima**, lo que confirma que la práctica actual ya
-  estaba **cerca del óptimo**.
+- La situación actual cuesta **$496.264** con **$0 de venta perdida** y **100% de servicio**:
+  Caprese nunca quiebra. **Si la prioridad es no quebrar nunca**, el ~383 es **near-óptimo**:
+  el nivel que garantiza 0 quiebres ronda ese valor, así que casi no hay margen para bajar
+  sin resignar servicio.
+- El **Modelo A (CA=270)** cuesta **$350.517**, recortando el capital inmovilizado casi a la
+  mitad (stock medio de **242 a 133 empanadas/día**). **Pero el ahorro no es gratis:**
+  resigna **≈1% de servicio** (fill 1,000 → 0,992; ~$31.460 de venta perdida/año).
+- Comparando réplica por réplica (números aleatorios comunes), el Modelo A cuesta
+  **$145.747 ± $7.646** menos que la práctica actual: un **~29% de ahorro**,
+  estadísticamente significativo. **Ese 29% es el precio del servicio pleno**, no un
+  desperdicio que se corrige.
+- La **curva de costo vs. nivel objetivo** tiene su mínimo en **270** (plateau estadístico
+  250–290); el ~383 de-facto queda **~42% por encima** del óptimo.
 
-> **El mensaje central:** la práctica actual **no está rota** — da 100% de servicio, 0
-> ventas perdidas y un costo cercano al óptimo. El valor del Modelo A **no es ahorrar por
-> desperdicio ni por roturas** (no las hay): es **formalizar el "a ojo" en una regla
-> principista y reproducible (CA=339)** que da el **mismo servicio** con un poco **menos
-> de capital inmovilizado** (~4%, $5.933). Es validar y afinar, no rescatar.
+> **El mensaje central:** la práctica actual **no está rota** — da 100% de servicio. El
+> Modelo A no "arregla" un error: muestra que, **si se acepta resignar ~1% de servicio y se
+> valúa el capital a su costo de oportunidad de surtido**, se puede operar mucho más magro
+> (CA=270) y liberar ~29% de costo. **Es una decisión estratégica de la gerencia**, no un
+> error a corregir.
 
-**¿Le creemos al modelo?** Lo validamos contra la realidad (`python3 run.py
-validacion`). Primero, **Caprese nunca quebró stock** (mínimo diario 29), lo que confirma
-que las **ventas registradas = demanda real** (dato no censurado) y habilita el ajuste.
-La **demanda agregada** simulada cae a **0,13%** de la real (excelente ajuste). Y la
-**reconciliación semanal** muestra que el stock cierra bien en **29 de 33 semanas**
-(pedidos que siguen al consumo); el desajuste de enero es un **ajuste de inventario**, no
-un problema del modelo.
+**¿Le creemos al modelo?** Lo validamos contra la realidad (`python3 run.py validacion`).
+Primero, **Caprese nunca quebró stock** (mínimo diario 29), lo que confirma que las
+**ventas registradas = demanda real** (dato no censurado) y habilita el ajuste. La
+**demanda agregada** simulada cae a **0,13%** de la real (excelente ajuste). Y la
+**reconciliación semanal** muestra que el stock cierra bien en **29 de 33 semanas**; el
+desajuste de enero es un **ajuste de inventario**, no un problema del modelo.
 
 ---
 
@@ -218,66 +206,66 @@ Luego:
 ```bash
 python3 preparar_datos.py     # convierte los Excel reales a CSV en data/
 python3 run.py comparacion    # actual vs Modelo A (la tabla de arriba)
+python3 run.py pruebas        # pruebas de los números pseudoaleatorios (4 del libro)
 python3 run.py reporte        # genera results/reporte.html (resumen visual)
 python3 run.py validacion     # compara la simulación contra la realidad
-python3 run.py sensibilidad   # prueba distintos supuestos (costo unitario c, p/h)
+python3 run.py sensibilidad   # prueba distintos supuestos (costo unitario c, p/h, precio sombra de h)
 python3 -m pytest             # corre los tests
 ```
 
 (También existe `python3 run.py experimento`, que barre distintos niveles objetivo y
-grafica el costo de cada uno.)
+grafica el costo de cada uno → `results/costo_vs_S.png`.)
 
 ---
 
 ## 7. Qué significa cada métrica
 
 - **Costo total:** la plata total que cuesta la operación (suma de los de abajo).
-- **Almacenamiento:** lo que cuesta tener empanadas guardadas ($0,66 por empanada y
-  día; es **capital inmovilizado**: cuanto más stock inmóvil, más caro).
+- **Almacenamiento:** lo que cuesta tener empanadas guardadas ($6,60 por empanada y día;
+  es **capital + costo de oportunidad de surtido**: cuanto más stock inmóvil de un sabor
+  lento, más caro).
 - **Venta perdida:** el **margen** ($650) que se pierde cuando un cliente quiere una
-  empanada y no hay. En Caprese es **prácticamente nula** (la práctica actual da 100% de
-  servicio), pero es la métrica que justifica apuntar a un nivel de servicio alto: si
-  bajáramos demasiado el stock, esta penalización se dispararía.
-- **Fill rate:** el **% de la demanda que se logró satisfacer** (100% = nunca faltó
-  nada).
+  empanada y no hay.
+- **Fill rate:** el **% de la demanda que se logró satisfacer** (100% = nunca faltó nada).
 - **Stock/día:** el promedio de empanadas en inventario por día. Menos stock promedio =
   **menos capital inmovilizado** en un sabor que rota lento.
 - **Sobrante:** cuántas empanadas **quedan en inventario justo antes de reponer**
-  (informamos el promedio y el máximo). Sobrante alto = se está pidiendo de más.
+  (promedio y máximo). Sobrante alto = se está pidiendo de más.
 
 ---
 
 ## 8. Cómo cambiar parámetros
 
-Todo se configura en **`config.py`**, ordenado por secciones y comentado: el
-**precio de venta** (`PRECIO_VENTA = 1450`) y el **costo unitario** de transferencia
-del central (`COSTO_UNITARIO = 800`), de los que se deriva la venta perdida (margen,
-$650); el resto de costos (almacenamiento, pedido), el **nivel de servicio**, el
-horizonte de días, las distribuciones de demanda y demora, y la **semilla**.
+Todo se configura en **`config.py`**, ordenado por secciones y comentado: el **precio de
+venta** (`PRECIO_VENTA = 1450`) y el **costo unitario** de transferencia (`COSTO_UNITARIO =
+800`), de los que se deriva la venta perdida ($650); el almacenamiento operativo
+(`H_ALMACEN = 6.6`) y el piso de capital (`H_CAPITAL = 0.66`); el **nivel del Modelo A**
+(`CA_MODELO_A = 270`), el **tamaño de caja** (`LOTE_PEDIDO = 30`), el costo de pedido, el
+horizonte, las distribuciones de demanda y demora, y la **semilla**.
 
-Cambiás un número, volvés a correr, y el resultado se reproduce solito. No hace falta
-tocar el código de la simulación.
+Cambiás un número, volvés a correr, y el resultado se reproduce solito.
 
 ---
 
 ## 9. Reproducibilidad
 
-**Todo el azar deriva de `SEMILLA_BASE = 12345`** (en `config.py`). Cada réplica usa
-una semilla derivada de esa base, con streams separados para demanda y demora. Eso
-garantiza dos cosas: (1) los resultados son **idénticos** en cada corrida, y (2) al
-comparar la situación actual con el Modelo A, **ambos viven la misma historia** de
-demanda y demoras, así que las diferencias de costo se deben a la **política de
-pedido** y no a la suerte (esto se llama **Números Aleatorios Comunes**, CRN).
+**Todo el azar deriva de `SEMILLA_BASE = 12345`** (en `config.py`). Cada réplica usa una
+semilla derivada de esa base, con streams separados para demanda y demora. Eso garantiza dos
+cosas: (1) los resultados son **idénticos** en cada corrida, y (2) al comparar la situación
+actual con el Modelo A, **ambos viven la misma historia** de demanda y demoras, así que las
+diferencias de costo se deben a la **política de pedido** y no a la suerte (esto se llama
+**Números Aleatorios Comunes**, CRN). El generador es el **Mersenne Twister (MT19937)** de
+Python (período 2¹⁹⁹³⁷−1), y sus números pasan las cuatro pruebas del libro (`run.py pruebas`).
 
 ---
 
 ## Estructura del proyecto
 
 ```
-config.py            todos los parámetros (costos, nivel de servicio, semilla)
-run.py               comandos: comparacion | reporte | validacion | sensibilidad | experimento
+config.py            todos los parámetros (costos, nivel objetivo, lote, semilla)
+run.py               comandos: comparacion | pruebas | reporte | validacion | sensibilidad | experimento
 preparar_datos.py    convierte los Excel reales a CSV (solo stdlib)
-sim/                 el motor de simulación (modelo diario, costos, políticas, escenarios…)
+sim/                 el motor de simulación (modelo diario, costos, políticas, escenarios, pruebas de RNG…)
 tests/               tests automáticos (pytest)
 data/                datos reales del local (Excel + CSV)
 results/             salidas: tablas, reporte HTML y gráficos

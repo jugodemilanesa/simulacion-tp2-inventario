@@ -65,7 +65,8 @@ def correr_estudio(n_replicas=50, h=None, p=None, K=None, ca=None, umbral_atipic
     CA_formula = nivel_objetivo_canonico(h=h)             # corroboración por ratio crítico
 
     def corr(s):
-        return correr_escenario(lambda u: order_up_to(s), n_replicas, stock0, h, p, K)
+        return correr_escenario(lambda u: order_up_to(s, config.LOTE_PEDIDO),
+                                n_replicas, stock0, h, p, K)
 
     act = corr(objetivo_actual)
     mod = corr(CA)

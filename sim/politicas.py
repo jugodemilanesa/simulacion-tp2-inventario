@@ -6,11 +6,21 @@ Cada política es un callable `politica(I, idx) -> Q`:
 Esto desacopla el MOTOR (que no sabe de modelos) de los MODELOS de reposición.
 """
 from collections import Counter
+from math import ceil
 
 
-def order_up_to(CA):
-    """Modelo A (Pedido Variable, Momento Fijo): pide hasta el nivel CA."""
-    return lambda I, idx: max(0, CA - I)
+def order_up_to(CA, lote=1):
+    """Modelo (R,S) / Pedido Variable, Momento Fijo: pide hasta el nivel CA.
+
+    `lote` = tamaño de caja: el pedido se redondea HACIA ARRIBA al múltiplo de `lote`
+    (las empanadas se piden por cajas; en los datos los pedidos son múltiplos de 30).
+    `lote=1` → sin redondeo. Tanto la situación actual como el Modelo A piden por
+    cajas, así que ambos usan el mismo `lote`: la comparación queda en igualdad.
+    """
+    def pol(I, idx):
+        q = max(0, CA - I)
+        return lote * ceil(q / lote) if q > 0 else 0
+    return pol
 
 
 def traza(pedidos):
